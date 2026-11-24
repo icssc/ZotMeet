@@ -2,12 +2,13 @@
 
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { IconButton } from "@mui/material";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { copyTextToClipboard } from "@/lib/clipboard/utils";
 import { useSnackbar } from "../ui/snackbar-provider";
 
 export interface CopyToClipboardButtonProps {
-	content: string;
+	content: string | (() => string);
+	icon?: ReactNode;
 	successMessage?: string;
 	errorMessage?: string;
 }
@@ -17,6 +18,7 @@ export interface CopyToClipboardButtonProps {
  */
 export function CopyToClipboardButton({
 	content,
+	icon = <ContentCopyIcon fontSize="small" />,
 	successMessage = "Copied to clipboard",
 	errorMessage = "Failed to copy",
 }: CopyToClipboardButtonProps) {
@@ -24,7 +26,9 @@ export function CopyToClipboardButton({
 
 	const handleCopy = useCallback(async () => {
 		try {
-			const copied = await copyTextToClipboard(content);
+			const copied = await copyTextToClipboard(
+				typeof content === "function" ? content() : content,
+			);
 			if (!copied) {
 				throw new Error("Clipboard write failed");
 			}
@@ -42,7 +46,7 @@ export function CopyToClipboardButton({
 				void handleCopy();
 			}}
 		>
-			<ContentCopyIcon fontSize="small" />
+			{icon}
 		</IconButton>
 	);
 }
