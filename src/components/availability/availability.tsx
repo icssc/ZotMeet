@@ -559,63 +559,8 @@ export function Availability({
 										timeZone={userTimezone}
 										onShowAttendees={showAttendeesPanel}
 									/>
-								) : (
-									<>
-										{hasSearchedRooms &&
-											studyRooms.length > 0 &&
-											!isMobileRoomsDrawerOpen && (
-												<MobileRoomWheelPicker
-													rawRooms={studyRooms}
-													rawRoomsByKey={rawRoomsByKey}
-													filters={roomFilters}
-													selectedRoomIds={selectedRoomIds}
-													onSelectedRoomIdsChange={setSelectedRoomIds}
-												/>
-											)}
-										<MobileGroupResponses
-											isOwner={isMeetingOwner}
-											respondedMembersCount={Math.max(
-												0,
-												members.length - pendingMembers.length,
-											)}
-											pendingMembersCount={pendingMembers.length}
-											roomCount={mobileRoomCount}
-											hasSearchedRooms={hasSearchedRooms}
-											onAddAvailability={handleMobileAddAvailability}
-											onOpenAttendees={handleMobileOpenAttendees}
-											onOpenRooms={handleMobileOpenRooms}
-											onSchedule={handleMobileSchedule}
-										/>
-										<MobileRoomRecommendations
-											open={isMobileRoomsDrawerOpen}
-											onClose={handleCloseMobileRooms}
-											rawRooms={studyRooms}
-											hasSearched={hasSearchedRooms}
-											filters={roomFilters}
-											onFiltersChange={setRoomFilters}
-											onShowBestRooms={handleShowBestRooms}
-											isLoading={isRoomsLoading}
-											errorMessage={studyRoomsError}
-											selectedRoomIds={selectedRoomIds}
-											onSelectedRoomIdsChange={setSelectedRoomIds}
-										/>
-									</>
-								)}
-							</div>
-						</div>
-					)}
-
-					{availabilityView === "personal" && (
-						<div className="mt-4 hidden w-96 min-w-0 shrink-0 flex-col items-stretch gap-3 lg:flex lg:min-h-0">
-							<Paper
-								variant="outlined"
-								className="flex min-h-[24rem] min-w-0 flex-1 flex-col overflow-hidden"
-								sx={{ p: 0 }}
-							>
-								{isLgUp ? (
-									<PersonalAvailabilitySidebar {...personalSidebarProps} />
-								) : null}
-							</Paper>
+								}
+							/>
 						</div>
 
 						<div className="block sm:hidden">
