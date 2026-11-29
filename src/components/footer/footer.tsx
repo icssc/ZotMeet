@@ -101,8 +101,9 @@ function PageLinks() {
 function FeedbackButton() {
 	return (
 		<Button
-			variant="contained"
-			size="small"
+			variant="outlined"
+			size="large"
+			color="inherit"
 			href={FEEDBACK_FORM_URL}
 			target="_blank"
 			rel="noopener"
