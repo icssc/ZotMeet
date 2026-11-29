@@ -1,8 +1,16 @@
-import { format } from "date-fns";
+import { addDays, format, startOfDay } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 
 /** UCI's zone: the study-rooms API takes and returns campus wall-clock times. */
 export const CAMPUS_TIME_ZONE = "America/Los_Angeles";
+
+/** Anteater API rejects room queries more than this many days past today. */
+export const MAX_DAYS_AHEAD = 7;
+
+/** Local midnight of the last day the rooms API can be queried for. */
+export function getLastBookableDate(from: Date = new Date()): Date {
+	return addDays(startOfDay(from), MAX_DAYS_AHEAD);
+}
 
 export const formatISOToLocalTime = (isoString: string): string => {
 	return new Date(isoString)

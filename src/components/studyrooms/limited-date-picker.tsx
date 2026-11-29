@@ -5,8 +5,9 @@ import {
 	PickersLayout,
 	type PickersLayoutProps,
 } from "@mui/x-date-pickers/PickersLayout";
-import { addDays, getWeeksInMonth } from "date-fns";
+import { getWeeksInMonth } from "date-fns";
 import { useState } from "react";
+import { getLastBookableDate } from "@/lib/rooms/utils";
 
 const ROW_HEIGHT = 40;
 
@@ -39,7 +40,7 @@ export default function LimitedDatePicker({
 	onChange,
 }: LimitedDatePickerProps) {
 	const today = new Date();
-	const sevenDaysFromNow = addDays(today, 7);
+	const lastAllowedDate = getLastBookableDate();
 	const [visibleMonth, setVisibleMonth] = useState<Date>(date ?? today);
 
 	// Styles to hide buttons if disabled
@@ -77,7 +78,7 @@ export default function LimitedDatePicker({
 			}}
 			// Limit date range to today and 7 days from today
 			minDate={today}
-			maxDate={sevenDaysFromNow}
+			maxDate={lastAllowedDate}
 		/>
 	);
 }

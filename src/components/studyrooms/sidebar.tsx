@@ -9,12 +9,16 @@ import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { TimePicker } from "@mui/x-date-pickers/TimePicker";
-import { addDays, format, isValid } from "date-fns";
+import { format, isValid, startOfToday } from "date-fns";
 import { useCallback, useEffect, useState } from "react";
 import { RoomsHeatmapLegend } from "@/components/studyrooms/legend";
 import LimitedDatePicker from "@/components/studyrooms/limited-date-picker";
 import { fetchStudyRooms } from "@/lib/rooms/get-rooms";
-import { toLocalStr } from "@/lib/rooms/utils";
+import {
+	getLastBookableDate,
+	MAX_DAYS_AHEAD,
+	toLocalStr,
+} from "@/lib/rooms/utils";
 import {
 	BUILDINGS,
 	CAPACITY_RANGES,
@@ -124,9 +128,11 @@ export function Sidebar({
 			};
 			updateFormState?: boolean;
 		}) => {
+			const lastAllowedDate = getLastBookableDate();
 			for (let offset = 0; offset < MAX_FALLBACK_DAYS; offset++) {
 				const tryDate = new Date(baseDate);
 				tryDate.setDate(tryDate.getDate() + offset);
+				if (tryDate > lastAllowedDate) break; // stop searching if date is past the allowed range
 				const isFallback = offset > 0;
 				const start = isFallback ? fallbackStart : slotStart;
 				const end = isFallback ? fallbackEnd : slotEnd;
@@ -210,14 +216,12 @@ export function Sidebar({
 			return;
 		}
 
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
-		const sevenDaysFromNow = addDays(today, 7);
+		const today = startOfToday();
 		if (date < today) {
 			setError("Date cannot be in the past.");
 			return;
-		} else if (date > sevenDaysFromNow) {
-			setError("Date cannot be more than 7 days in advance.");
+		} else if (date > getLastBookableDate()) {
+			setError(`Date cannot be more than ${MAX_DAYS_AHEAD} days in advance.`);
 			return;
 		}
 
