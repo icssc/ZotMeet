@@ -9,12 +9,13 @@ import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { TimePicker } from "@mui/x-date-pickers/TimePicker";
-import { format, isValid, startOfToday } from "date-fns";
+import { format, isValid } from "date-fns";
 import { useCallback, useEffect, useState } from "react";
 import { RoomsHeatmapLegend } from "@/components/studyrooms/legend";
 import LimitedDatePicker from "@/components/studyrooms/limited-date-picker";
 import { fetchStudyRooms } from "@/lib/rooms/get-rooms";
 import {
+	getFirstBookableDate,
 	getLastBookableDate,
 	MAX_DAYS_AHEAD,
 	toLocalStr,
@@ -216,8 +217,7 @@ export function Sidebar({
 			return;
 		}
 
-		const today = startOfToday();
-		if (date < today) {
+		if (date < getFirstBookableDate()) {
 			setError("Date cannot be in the past.");
 			return;
 		} else if (date > getLastBookableDate()) {

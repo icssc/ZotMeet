@@ -7,7 +7,7 @@ import {
 } from "@mui/x-date-pickers/PickersLayout";
 import { getWeeksInMonth } from "date-fns";
 import { useState } from "react";
-import { getLastBookableDate } from "@/lib/rooms/utils";
+import { getFirstBookableDate, getLastBookableDate } from "@/lib/rooms/utils";
 
 const ROW_HEIGHT = 40;
 
@@ -39,9 +39,11 @@ export default function LimitedDatePicker({
 	date,
 	onChange,
 }: LimitedDatePickerProps) {
-	const today = new Date();
+	const firstAllowedDate = getFirstBookableDate();
 	const lastAllowedDate = getLastBookableDate();
-	const [visibleMonth, setVisibleMonth] = useState<Date>(date ?? today);
+	const [visibleMonth, setVisibleMonth] = useState<Date>(
+		date ?? firstAllowedDate,
+	);
 
 	// Styles to hide buttons if disabled
 	const hideWhenDisabled = {
@@ -56,7 +58,7 @@ export default function LimitedDatePicker({
 			value={date}
 			onChange={onChange}
 			// Keep track of which month is shown to user
-			onOpen={() => setVisibleMonth(date ?? today)}
+			onOpen={() => setVisibleMonth(date ?? firstAllowedDate)}
 			onMonthChange={(newMonth) => setVisibleMonth(newMonth)}
 			slots={{ layout: CustomCalendarLayout }}
 			slotProps={{
@@ -76,8 +78,8 @@ export default function LimitedDatePicker({
 				previousIconButton: { sx: hideWhenDisabled },
 				nextIconButton: { sx: hideWhenDisabled },
 			}}
-			// Limit date range to today and 7 days from today
-			minDate={today}
+			// Limit to the API's booking window (campus today through +MAX_DAYS_AHEAD)
+			minDate={firstAllowedDate}
 			maxDate={lastAllowedDate}
 		/>
 	);

@@ -7,9 +7,16 @@ export const CAMPUS_TIME_ZONE = "America/Los_Angeles";
 /** Anteater API rejects room queries more than this many days past today. */
 export const MAX_DAYS_AHEAD = 7;
 
-/** Local midnight of the last day the rooms API can be queried for. */
+/** First campus day the rooms API can be queried for, as a local-midnight Date.
+ * Equivalent to today's date on campus.
+ */
+export function getFirstBookableDate(from: Date = new Date()): Date {
+	return startOfDay(toZonedTime(from, CAMPUS_TIME_ZONE));
+}
+
+/** Last campus day the rooms API can be queried for, as a local-midnight Date. */
 export function getLastBookableDate(from: Date = new Date()): Date {
-	return addDays(startOfDay(from), MAX_DAYS_AHEAD);
+	return addDays(getFirstBookableDate(from), MAX_DAYS_AHEAD);
 }
 
 export const formatISOToLocalTime = (isoString: string): string => {
