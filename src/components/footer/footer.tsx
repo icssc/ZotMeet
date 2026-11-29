@@ -174,8 +174,9 @@ export function Footer({ className }: { className?: string }) {
 		>
 			<SocialLinks />
 
-			{/* Phone: button and pages side by side, logo underneath. */}
-			<div className="md:hidden">
+			{/* Below 900px: button and pages side by side, logo underneath.
+			    900px because the large logo and button overlap between 768 and 900px. */}
+			<div className="min-[900px]:hidden">
 				<div className="mt-8 mb-6 flex items-start justify-between">
 					<FeedbackButton />
 					<PageLinks />
@@ -184,7 +185,7 @@ export function Footer({ className }: { className?: string }) {
 			</div>
 
 			{/* Desktop: logo on the left, pages and button stacked on the right. */}
-			<div className="hidden items-end justify-between gap-6 md:flex">
+			<div className="hidden items-end justify-between gap-6 min-[900px]:flex">
 				<Logo large />
 				<div className="mb-4 flex flex-col items-end gap-6 pr-8">
 					<PageLinks />
