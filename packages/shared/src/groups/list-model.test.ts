@@ -25,14 +25,32 @@ const groups = [
 const ids = (list: Group[]) => list.map((g) => g.id);
 
 describe("buildGroupsListModel", () => {
-	it("splits Action Required from the rest", () => {
+	it("splits Action Required from the rest, upcoming meetings first", () => {
 		const model = buildGroupsListModel({ groups, search: "", filter: "all" });
 		assert.deepEqual(ids(model.actionRequired), ["ICSSC Internal"]);
 		assert.deepEqual(ids(model.rest), [
 			"DAUCI Retreat",
-			"WICS Mentorship",
 			"Capstone",
+			"WICS Mentorship",
 		]);
+		assert.deepEqual(ids(model.groups), [
+			"ICSSC Internal",
+			"DAUCI Retreat",
+			"Capstone",
+			"WICS Mentorship",
+		]);
+	});
+
+	it("counts each chip after the search, whatever the active filter", () => {
+		const all = buildGroupsListModel({ groups, search: "", filter: "created" });
+		assert.deepEqual(all.counts, { all: 4, created: 2, upcoming: 2 });
+
+		const searched = buildGroupsListModel({
+			groups,
+			search: "cap",
+			filter: "all",
+		});
+		assert.deepEqual(searched.counts, { all: 1, created: 1, upcoming: 1 });
 	});
 
 	it("searches names case-insensitively, ignoring surrounding spaces", () => {
