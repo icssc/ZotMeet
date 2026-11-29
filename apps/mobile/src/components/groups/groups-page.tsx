@@ -6,11 +6,12 @@ import {
 	type GroupsListFilter,
 } from "@zotmeet/shared";
 import { useMemo, useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { GroupCard } from "@/components/groups/group-card";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { MascotMessage } from "@/components/ui/mascot-message";
 import { Screen } from "@/components/ui/screen";
 import { Typography } from "@/components/ui/typography";
 import { Icon } from "@/lib/icons";
@@ -92,7 +93,8 @@ export function GroupsPage({
 			</View>
 
 			{isEmpty || isFilteredEmpty ? (
-				<EmptyState
+				<MascotMessage
+					className="py-24"
 					message={
 						isEmpty
 							? "Create your first group to start scheduling meetings."
@@ -149,26 +151,5 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 		<Typography variant="overline" color="textDisabled">
 			{children}
 		</Typography>
-	);
-}
-
-function EmptyState({ message }: { message: string }) {
-	return (
-		<View className="items-center gap-3 py-24">
-			<Image
-				source={require("@/assets/images/mascot.png")}
-				accessibilityLabel="mascot"
-				style={{ width: 111, height: 111 }}
-				resizeMode="contain"
-			/>
-			<Typography
-				variant="h6"
-				color="textSecondary"
-				align="center"
-				className="max-w-xs pt-2 font-figtree-italic"
-			>
-				{message}
-			</Typography>
-		</View>
 	);
 }

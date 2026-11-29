@@ -11,14 +11,14 @@ import {
 } from "@zotmeet/shared";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { DeleteModal } from "@/components/meetings/delete-modal";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { MascotMessage } from "@/components/ui/mascot-message";
 import { MeetingCard } from "@/components/ui/meeting-card";
 import { Screen } from "@/components/ui/screen";
-import { Typography } from "@/components/ui/typography";
 import { Icon } from "@/lib/icons";
 
 interface MeetingsProps {
@@ -110,24 +110,14 @@ export function Meetings({
 	const renderMeetings = () => {
 		if (displayMeetings.length === 0) {
 			return (
-				<View className="items-center gap-3 py-24">
-					<Image
-						source={require("@/assets/images/mascot.png")}
-						accessibilityLabel="mascot"
-						style={{ width: 111, height: 111 }}
-						resizeMode="contain"
-					/>
-					<Typography
-						variant="h6"
-						color="textSecondary"
-						align="center"
-						className="max-w-xs pt-2 font-figtree-italic"
-					>
-						{search.trim()
+				<MascotMessage
+					className="py-24"
+					message={
+						search.trim()
 							? "No meetings match your search."
-							: "Create your first meeting to start collaborating with your team."}
-					</Typography>
-				</View>
+							: "Create your first meeting to start collaborating with your team."
+					}
+				/>
 			);
 		}
 
