@@ -32,7 +32,7 @@ export function MuiAppShell({
 	const theme = useTheme();
 	const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 	const pathname = usePathname();
-	const showBottomNav = !routeHidesBottomNav(pathname);
+	const hasBottomNav = isMobile && !routeHidesBottomNav(pathname);
 	const footer = footerClasses(pathname);
 
 	// Signed-out visitors on "/" get the landing page, which renders its own nav.
@@ -59,6 +59,7 @@ export function MuiAppShell({
 				display: "flex",
 				flexDirection: "column",
 				minHeight: "100vh",
+				paddingBottom: hasBottomNav ? 7 : 0,
 			}}
 		>
 			{!isMobile && <MuiTopNav user={user} notifications={notifications} />}
@@ -67,14 +68,14 @@ export function MuiAppShell({
 				sx={{
 					flex: 1,
 					overflow: "auto",
-					paddingBottom: isMobile && showBottomNav ? 7 : "40px",
+					paddingBottom: hasBottomNav ? 0 : 5,
 				}}
 			>
 				{children}
 			</Box>
 
 			<Footer className={footer.footer} />
-			{isMobile && showBottomNav && <MuiBottomNav user={user} />}
+			{hasBottomNav && <MuiBottomNav user={user} />}
 		</Box>
 	);
 }

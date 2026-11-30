@@ -101,8 +101,9 @@ function PageLinks() {
 function FeedbackButton() {
 	return (
 		<Button
-			variant="contained"
-			size="small"
+			variant="outlined"
+			size="large"
+			color="inherit"
 			href={FEEDBACK_FORM_URL}
 			target="_blank"
 			rel="noopener"
@@ -172,18 +173,14 @@ export function Footer({ className }: { className?: string }) {
 			}}
 		>
 			<SocialLinks />
-
-			{/* Phone: button and pages side by side, logo underneath. */}
-			<div className="md:hidden">
+			<div className="lg:hidden">
 				<div className="mt-8 mb-6 flex items-start justify-between">
 					<FeedbackButton />
 					<PageLinks />
 				</div>
 				<Logo />
 			</div>
-
-			{/* Desktop: logo on the left, pages and button stacked on the right. */}
-			<div className="hidden items-end justify-between gap-6 md:flex">
+			<div className="hidden items-end justify-between gap-6 lg:flex">
 				<Logo large />
 				<div className="mb-4 flex flex-col items-end gap-6 pr-8">
 					<PageLinks />
