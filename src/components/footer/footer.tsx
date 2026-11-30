@@ -173,18 +173,14 @@ export function Footer({ className }: { className?: string }) {
 			}}
 		>
 			<SocialLinks />
-
-			{/* Below 900px: button and pages side by side, logo underneath.
-			    900px because the large logo and button overlap between 768 and 900px. */}
-			<div className="min-[900px]:hidden">
+			<div className="lg:hidden">
 				<div className="mt-8 mb-6 flex items-start justify-between">
 					<FeedbackButton />
 					<PageLinks />
 				</div>
 				<Logo />
 			</div>
-
-			<div className="hidden items-end justify-between gap-6 min-[900px]:flex">
+			<div className="hidden items-end justify-between gap-6 lg:flex">
 				<Logo large />
 				<div className="mb-4 flex flex-col items-end gap-6 pr-8">
 					<PageLinks />

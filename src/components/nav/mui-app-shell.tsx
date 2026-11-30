@@ -68,7 +68,7 @@ export function MuiAppShell({
 				sx={{
 					flex: 1,
 					overflow: "auto",
-					paddingBottom: hasBottomNav ? 0 : "40px",
+					paddingBottom: hasBottomNav ? 0 : 5,
 				}}
 			>
 				{children}
