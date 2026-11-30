@@ -195,7 +195,7 @@ export function FieldButton({
 					className="absolute -top-3 left-2.5 bg-background px-1"
 					pointerEvents="none"
 				>
-					<Text className={cn("text-helper")}>{label ? label : "Input"}</Text>
+					<Text className={cn("text-helper")}>{label ?? placeholder}</Text>
 				</View>
 			</FieldShell>
 		</Pressable>
