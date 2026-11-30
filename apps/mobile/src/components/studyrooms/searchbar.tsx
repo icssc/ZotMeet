@@ -187,7 +187,7 @@ export default function SearchBar({
 								}}
 							/>
 						</View>
-						<Typography className="text-muted-foreground">Buildings</Typography>
+						<Typography variant="body2" className="text-muted-foreground">Buildings</Typography>
 						<View className="flex-row flex-wrap gap-2 pt-2">
 							{buildings.map((building) => (
 								<Pill
