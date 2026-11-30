@@ -16,6 +16,7 @@ import LimitedDatePicker from "@/components/studyrooms/limited-date-picker";
 import { fetchStudyRooms } from "@/lib/rooms/get-rooms";
 import {
 	getLastBookableDate,
+	getNoRoomsError,
 	toLocalStr,
 	validateRoomSearch,
 } from "@/lib/rooms/utils";
@@ -184,9 +185,7 @@ export function Sidebar({
 			setCommittedDate(null);
 			setCommittedStart(null);
 			setCommittedEnd(null);
-			setError(
-				`No rooms available from ${format(baseDate, "MMM d")} to ${format(lastAllowedDate, "MMM d")}.`,
-			);
+			setError(getNoRoomsError(baseDate, lastAllowedDate));
 			return false;
 		},
 		// State setters are stable; listed for react-hooks/exhaustive-deps.

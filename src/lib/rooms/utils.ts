@@ -1,4 +1,4 @@
-import { addDays, format, isValid, startOfDay } from "date-fns";
+import { addDays, format, isSameDay, isValid, startOfDay } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { matchBuilding } from "@/lib/types/studyrooms";
 
@@ -29,6 +29,13 @@ export function getBookableDateError(
 	if (date > getLastBookableDate(now))
 		return `Date cannot be more than ${MAX_DAYS_AHEAD} days in advance.`;
 	return null;
+}
+
+/** Error shown when the fallback search finds no rooms on any day it tried. */
+export function getNoRoomsError(firstDay: Date, lastDay: Date): string {
+	if (isSameDay(firstDay, lastDay))
+		return `No rooms matching your filters available on ${format(firstDay, "MMM d")}.`;
+	return `No rooms matching your filters available from ${format(firstDay, "MMM d")} to ${format(lastDay, "MMM d")}.`;
 }
 
 export type RoomSearchForm = {
