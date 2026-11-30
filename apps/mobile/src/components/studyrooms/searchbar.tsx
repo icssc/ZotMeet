@@ -11,9 +11,9 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Drawer } from "@/components/ui/drawer";
 import { FieldButton, Input } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
-import { Text } from "@/components/ui/text";
 import { Icon } from "@/lib/icons";
 import { colorsFor } from "@/lib/theme";
+import { Typography } from "../ui/typography";
 
 export function formatTime(date: Date): string {
 	const hours = date.getHours();
@@ -93,9 +93,9 @@ export default function SearchBar({
 				className="shrink-0 items-center justify-center px-2 py-1 active:opacity-60"
 			>
 				<Icon name="filter-list" size={24} className="text-action-active" />
-				<Text className="text-[10px] text-foreground" numberOfLines={1}>
+				<Typography className="text-[10px] text-foreground" numberOfLines={1}>
 					Filter & Sort
-				</Text>
+				</Typography>
 			</Pressable>
 			<View className="p-1">
 				<Drawer open={isDrawerOpen} onClose={() => closeDrawer()}>
@@ -104,13 +104,13 @@ export default function SearchBar({
 						notAvailableColor={notAvailableColor}
 					/>
 					<View className="p-1">
-						<Text className="mt-4 font-semibold text-foreground text-xl">
+						<Typography className="mt-4 font-semibold text-foreground text-xl">
 							Room Settings
-						</Text>
-						<Text className="text-muted-foreground text-sm">
+						</Typography>
+						<Typography className="text-muted-foreground text-sm">
 							Filter through UCI buildings and room amenities to find the study
 							room for you.
-						</Text>
+						</Typography>
 						<View className="mt-4">
 							<DatePicker label="Date" value={date} onChange={setDate} />
 						</View>
@@ -187,7 +187,7 @@ export default function SearchBar({
 								}}
 							/>
 						</View>
-						<Text className="text-muted-foreground">Buildings</Text>
+						<Typography className="text-muted-foreground">Buildings</Typography>
 						<View className="flex-row flex-wrap gap-2 pt-2">
 							{buildings.map((building) => (
 								<Pill

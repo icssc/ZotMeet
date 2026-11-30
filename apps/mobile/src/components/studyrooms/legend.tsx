@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
 import { darken } from "@/lib/color";
 
