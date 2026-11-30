@@ -7,25 +7,22 @@ import {
 } from "@mui/x-date-pickers/PickersLayout";
 import { getWeeksInMonth } from "date-fns";
 import { useState } from "react";
-import { getFirstBookableDate, getLastBookableDate } from "@/lib/rooms/utils";
+import {
+	getFirstBookableDate,
+	getLastBookableDate,
+	MAX_DAYS_AHEAD,
+} from "@/lib/rooms/utils";
 
 const ROW_HEIGHT = 40;
 
 function CustomCalendarLayout(props: PickersLayoutProps<PickerValue>) {
 	return (
-		<Box
-			sx={{
-				display: "flex",
-				flexDirection: "column",
-			}}
-		>
+		<Box className="flex flex-col">
 			<PickersLayout {...props} />
-			<Divider sx={{ py: 0.5 }} />
-			<Typography
-				variant="caption"
-				sx={{ px: 2, py: 1.5, display: "block", maxWidth: 320 }}
-			>
-				Anteater API doesn't support room bookings more than 7 days in advance.
+			<Divider className="py-1" />
+			<Typography variant="caption" className="block max-w-xs px-4 py-3">
+				Anteater API doesn't support room bookings more than {MAX_DAYS_AHEAD}{" "}
+				days in advance.
 			</Typography>
 		</Box>
 	);
@@ -45,7 +42,6 @@ export default function LimitedDatePicker({
 		date ?? firstAllowedDate,
 	);
 
-	// Styles to hide buttons if disabled
 	const hideWhenDisabled = {
 		"&.Mui-disabled": {
 			display: "none",
