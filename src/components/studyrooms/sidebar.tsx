@@ -15,16 +15,14 @@ import { RoomsHeatmapLegend } from "@/components/studyrooms/legend";
 import LimitedDatePicker from "@/components/studyrooms/limited-date-picker";
 import { fetchStudyRooms } from "@/lib/rooms/get-rooms";
 import {
-	getFirstBookableDate,
 	getLastBookableDate,
-	MAX_DAYS_AHEAD,
 	toLocalStr,
+	validateRoomSearch,
 } from "@/lib/rooms/utils";
 import {
 	BUILDINGS,
 	CAPACITY_RANGES,
 	formatLocation,
-	matchBuilding,
 	type StudyRooms,
 } from "@/lib/types/studyrooms";
 
@@ -205,60 +203,30 @@ export function Sidebar({
 		setError(null);
 		setFallbackNotice(null);
 
-		if (
-			!date ||
-			!startTime ||
-			!endTime ||
-			!isValid(date) ||
-			!isValid(startTime) ||
-			!isValid(endTime)
-		) {
-			setError("Please select a date and time range.");
+		const result = validateRoomSearch({
+			date,
+			startTime,
+			endTime,
+			location,
+			capacityMin,
+			capacityMax,
+		});
+		if (!result.ok) {
+			setError(result.error);
 			return;
 		}
+		setLocation(result.location);
 
-		if (date < getFirstBookableDate()) {
-			setError("Date cannot be in the past.");
-			return;
-		} else if (date > getLastBookableDate()) {
-			setError(`Date cannot be more than ${MAX_DAYS_AHEAD} days in advance.`);
-			return;
-		}
-
-		if (endTime <= startTime) {
-			setError("End time must be after start time.");
-			return;
-		}
-
-		if (
-			capacityMin &&
-			capacityMax &&
-			Number(capacityMin) > Number(capacityMax)
-		) {
-			setError("Min capacity cannot be greater than max capacity.");
-			return;
-		}
-
-		let resolvedLocation: string | null = null;
-		if (location?.trim()) {
-			resolvedLocation = matchBuilding(location);
-			if (!resolvedLocation) {
-				setError(`No matching location for "${location}".`);
-				return;
-			}
-		}
-		setLocation(resolvedLocation);
-
-		const baseDate = new Date(date);
+		const baseDate = new Date(result.date);
 		baseDate.setHours(0, 0, 0, 0);
 		setIsLoading(true);
 		try {
 			const foundRooms = await searchWithFallback({
 				baseDate,
-				startTime,
-				endTime,
+				startTime: result.startTime,
+				endTime: result.endTime,
 				filters: {
-					location: resolvedLocation,
+					location: result.location,
 					capacityMin,
 					capacityMax,
 					isTechEnhanced,
