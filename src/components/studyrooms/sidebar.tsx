@@ -9,7 +9,7 @@ import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { TimePicker } from "@mui/x-date-pickers/TimePicker";
-import { format, isValid } from "date-fns";
+import { eachDayOfInterval, format, isValid } from "date-fns";
 import { useCallback, useEffect, useState } from "react";
 import { RoomsHeatmapLegend } from "@/components/studyrooms/legend";
 import LimitedDatePicker from "@/components/studyrooms/limited-date-picker";
@@ -25,8 +25,6 @@ import {
 	formatLocation,
 	type StudyRooms,
 } from "@/lib/types/studyrooms";
-
-const MAX_FALLBACK_DAYS = 7;
 
 const CAPACITY_PRESETS = CAPACITY_RANGES.map((r) =>
 	"max" in r
@@ -128,10 +126,11 @@ export function Sidebar({
 			updateFormState?: boolean;
 		}) => {
 			const lastAllowedDate = getLastBookableDate();
-			for (let offset = 0; offset < MAX_FALLBACK_DAYS; offset++) {
-				const tryDate = new Date(baseDate);
-				tryDate.setDate(tryDate.getDate() + offset);
-				if (tryDate > lastAllowedDate) break; // stop searching if date is past the allowed range
+			const searchDays =
+				baseDate > lastAllowedDate
+					? []
+					: eachDayOfInterval({ start: baseDate, end: lastAllowedDate });
+			for (const [offset, tryDate] of searchDays.entries()) {
 				const isFallback = offset > 0;
 				const start = isFallback ? fallbackStart : slotStart;
 				const end = isFallback ? fallbackEnd : slotEnd;
@@ -185,7 +184,9 @@ export function Sidebar({
 			setCommittedDate(null);
 			setCommittedStart(null);
 			setCommittedEnd(null);
-			setError(`No rooms available in the next ${MAX_FALLBACK_DAYS} days.`);
+			setError(
+				`No rooms available from ${format(baseDate, "MMM d")} to ${format(lastAllowedDate, "MMM d")}.`,
+			);
 			return false;
 		},
 		// State setters are stable; listed for react-hooks/exhaustive-deps.
