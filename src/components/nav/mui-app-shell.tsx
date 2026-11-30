@@ -59,8 +59,6 @@ export function MuiAppShell({
 				display: "flex",
 				flexDirection: "column",
 				minHeight: "100vh",
-				// Clear the fixed bottom nav (56px) here rather than on the content,
-				// so the footer below the content isn't covered by it either.
 				paddingBottom: hasBottomNav ? 7 : 0,
 			}}
 		>
