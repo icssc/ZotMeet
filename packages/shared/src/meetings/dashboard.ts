@@ -1,6 +1,5 @@
 import { MONTHS } from "../chrono/types";
 import {
-	buildScheduledMeetingsMeta,
 	type DashboardActionKind,
 	getDashboardActionKind,
 	isMeetingPast,
@@ -36,7 +35,18 @@ export function buildDashboardModel<T extends MeetingWithDates>({
 	scheduledMeetingMap,
 	nowMs = Date.now(),
 }: DashboardModelInput<T>): DashboardModel<T> {
-	const { scheduledDates } = buildScheduledMeetingsMeta(scheduledMeetingMap);
+	const scheduledDates: Record<string, number> = {};
+	for (const [id, block] of Object.entries(scheduledMeetingMap)) {
+		const d = block.scheduledDate;
+		const [h = "0", min = "0"] = block.scheduledFromTime.split(":");
+		scheduledDates[id] = new Date(
+			d.getUTCFullYear(),
+			d.getUTCMonth(),
+			d.getUTCDate(),
+			Number(h),
+			Number(min),
+		).getTime();
+	}
 	const startOfTodayMs = new Date(nowMs).setHours(0, 0, 0, 0);
 
 	const actionItems: DashboardActionItem<T>[] = [];

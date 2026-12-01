@@ -196,30 +196,26 @@ export function buildScheduledMeetingsMeta(
 			sm.scheduledFromTime,
 			sm.scheduledToTime,
 		);
-		const [h = "0", min = "0"] = sm.scheduledFromTime.split(":");
-		const d = sm.scheduledDate;
-		scheduledDates[id] = new Date(
-			d.getUTCFullYear(),
-			d.getUTCMonth(),
-			d.getUTCDate(),
-			Number(h),
-			Number(min),
-		).getTime();
+		scheduledDates[id] = sm.scheduledDate.getTime();
 	}
 	return {
 		scheduledLabels,
 		scheduledDates,
-		upcomingMeetingIds: getUpcomingMeetingIds(scheduledDates),
+		upcomingMeetingIds: getUpcomingMeetingIds(scheduledMeetingMap),
 	};
 }
 
 export function getUpcomingMeetingIds(
-	scheduledDates: Record<string, number>,
-	nowMs: number = Date.now(),
+	scheduledMeetingMap: Record<string, { scheduledDate: Date }>,
 ): string[] {
-	const windowEnd = nowMs + UPCOMING_WINDOW_MS;
-	return Object.entries(scheduledDates)
-		.filter(([, start]) => start >= nowMs && start <= windowEnd)
+	const startOfTodayMs = getStartOfTodayMs();
+	const startOfToday = new Date(startOfTodayMs);
+	const windowEnd = new Date(startOfTodayMs + UPCOMING_WINDOW_MS);
+	return Object.entries(scheduledMeetingMap)
+		.filter(
+			([, sm]) =>
+				sm.scheduledDate >= startOfToday && sm.scheduledDate <= windowEnd,
+		)
 		.map(([id]) => id);
 }
 
