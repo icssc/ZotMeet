@@ -70,10 +70,19 @@ function useLocalHour() {
 }
 
 function subscribeMinutely(onChange: () => void) {
-	const timer = setInterval(onChange, 60_000);
+	let timer: ReturnType<typeof setTimeout>;
+	const schedule = () => {
+		const nextMinute = new Date();
+		nextMinute.setMinutes(nextMinute.getMinutes() + 1, 0, 0);
+		timer = setTimeout(() => {
+			onChange();
+			schedule();
+		}, nextMinute.getTime() - Date.now());
+	};
+	schedule();
 	document.addEventListener("visibilitychange", onChange);
 	return () => {
-		clearInterval(timer);
+		clearTimeout(timer);
 		document.removeEventListener("visibilitychange", onChange);
 	};
 }
