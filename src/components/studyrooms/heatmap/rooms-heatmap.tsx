@@ -2,7 +2,6 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import {
 	ButtonBase,
 	FormControl,
-	IconButton,
 	InputLabel,
 	MenuItem,
 	Select,
@@ -184,13 +183,12 @@ export const RoomsHeatmap = ({
 													placement="right"
 													touchDelay={0}
 												>
-													<IconButton
+													<InfoOutlinedIcon
+														role="img"
+														tabIndex={0}
 														aria-label={`Photo of ${name}`}
-														size="small"
-														sx={{ p: 0 }}
-													>
-														<InfoOutlinedIcon sx={{ fontSize: 16 }} />
-													</IconButton>
+														sx={{ fontSize: 16, cursor: "default" }}
+													/>
 												</RoomPhotoTooltip>
 											)}
 										</div>
