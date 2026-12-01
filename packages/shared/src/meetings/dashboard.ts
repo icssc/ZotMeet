@@ -38,13 +38,14 @@ export function buildDashboardModel<T extends MeetingWithDates>({
 	const scheduledDates: Record<string, number> = {};
 	for (const [id, block] of Object.entries(scheduledMeetingMap)) {
 		const d = block.scheduledDate;
-		const [h = "0", min = "0"] = block.scheduledFromTime.split(":");
+		const [h = "0", min = "0", s = "0"] = block.scheduledFromTime.split(":");
 		scheduledDates[id] = new Date(
 			d.getUTCFullYear(),
 			d.getUTCMonth(),
 			d.getUTCDate(),
 			Number(h),
 			Number(min),
+			Number(s),
 		).getTime();
 	}
 	const startOfTodayMs = new Date(nowMs).setHours(0, 0, 0, 0);
