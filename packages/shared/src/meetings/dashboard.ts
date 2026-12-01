@@ -37,10 +37,12 @@ export function buildDashboardModel<T extends MeetingWithDates>({
 	nowMs = Date.now(),
 }: DashboardModelInput<T>): DashboardModel<T> {
 	const { scheduledDates } = buildScheduledMeetingsMeta(scheduledMeetingMap);
+	const startOfTodayMs = new Date(nowMs).setHours(0, 0, 0, 0);
 
 	const actionItems: DashboardActionItem<T>[] = [];
 	for (const meeting of meetings) {
-		if (isMeetingPast(meeting, scheduledDates, nowMs)) continue;
+		const cutoffMs = meeting.scheduled ? nowMs : startOfTodayMs;
+		if (isMeetingPast(meeting, scheduledDates, cutoffMs)) continue;
 		const kind = getDashboardActionKind(meeting, memberId);
 		if (kind) actionItems.push({ meeting, kind });
 	}
