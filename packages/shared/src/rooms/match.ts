@@ -21,6 +21,7 @@ export interface StudyRoomLike {
 	location: string;
 	techEnhanced: boolean | null;
 	url: string;
+	imageUrl?: string | null;
 	slots: readonly StudyRoomSlotLike[];
 }
 
@@ -56,6 +57,7 @@ export interface Room {
 	capacity: number | null;
 	techEnhanced: boolean;
 	url: string;
+	imageUrl: string | null;
 	/** Available slots, by start, one per start time. */
 	slots: BookableSlot[];
 	/** Available slots merged where they touch. */
@@ -109,6 +111,7 @@ export function normalizeRooms(raw: readonly StudyRoomLike[]): Room[] {
 					capacity: entry.capacity || null,
 					techEnhanced: Boolean(entry.techEnhanced),
 					url: entry.url,
+					imageUrl: null,
 					slots: [],
 					freeWindows: [],
 				},
@@ -116,6 +119,8 @@ export function normalizeRooms(raw: readonly StudyRoomLike[]): Room[] {
 			};
 			byKey.set(key, bucket);
 		}
+
+		bucket.room.imageUrl ||= entry.imageUrl || null;
 
 		const minutes = parseRoomDurationMinutes(entry.name);
 		for (const slot of entry.slots) {

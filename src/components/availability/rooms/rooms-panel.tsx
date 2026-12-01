@@ -10,6 +10,7 @@ import {
 } from "@zotmeet/shared";
 import { useMemo } from "react";
 import { useShallow } from "zustand/shallow";
+import { RoomPhotoTooltip } from "@/components/studyrooms/room-photo-tooltip";
 import type { BestTimeRooms, StudyRoomFlow } from "@/hooks/use-study-room-flow";
 import { useRoomFlowStore } from "@/store/useRoomFlowStore";
 import { BookStep } from "./book-step";
@@ -64,12 +65,14 @@ function SelectedRoomCard({
 				</Typography>
 			)}
 			<span className="flex pt-1">
-				<Chip
-					icon={<PlaceIcon />}
-					label={room.number}
-					variant="outlined"
-					aria-label={room.label}
-				/>
+				<RoomPhotoTooltip imageUrl={room.imageUrl} name={room.label}>
+					<Chip
+						icon={<PlaceIcon />}
+						label={room.number}
+						variant="outlined"
+						aria-label={room.label}
+					/>
+				</RoomPhotoTooltip>
 			</span>
 		</StepCard>
 	);

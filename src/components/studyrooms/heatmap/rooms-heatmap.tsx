@@ -1,6 +1,8 @@
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import {
 	ButtonBase,
 	FormControl,
+	IconButton,
 	InputLabel,
 	MenuItem,
 	Select,
@@ -15,6 +17,7 @@ import {
 import Box from "@mui/material/Box";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { RoomPhotoTooltip } from "@/components/studyrooms/room-photo-tooltip";
 import { recordRecentRoom } from "@/lib/rooms/recent-rooms";
 import {
 	buildHalfHourIntervals,
@@ -158,6 +161,7 @@ export const RoomsHeatmap = ({
 								.filter((s) => new Date(s.start) >= windowStart);
 
 							const buckets = groupSlotsIntoIntervals(sorted, intervals);
+							const name = stripRoomDurationSuffix(room.name);
 
 							return (
 								<TableRow key={room.id}>
@@ -171,7 +175,25 @@ export const RoomsHeatmap = ({
 											backgroundColor: theme.palette.background.paper,
 										})}
 									>
-										<p className="">{room.location}</p>
+										<div className="flex items-center gap-1">
+											<p>{room.location}</p>
+											{room.imageUrl && (
+												<RoomPhotoTooltip
+													imageUrl={room.imageUrl}
+													name={name}
+													placement="right"
+													touchDelay={0}
+												>
+													<IconButton
+														aria-label={`Photo of ${name}`}
+														size="small"
+														sx={{ p: 0 }}
+													>
+														<InfoOutlinedIcon sx={{ fontSize: 16 }} />
+													</IconButton>
+												</RoomPhotoTooltip>
+											)}
+										</div>
 										<div className="flex items-center gap-2 text-xs">
 											<p className="text-xs">{room.name?.slice(0, 20)}</p>
 											<p>{room.capacity ? `•  Cap: ${room.capacity}` : null}</p>
@@ -200,7 +222,7 @@ export const RoomsHeatmap = ({
 														onClick={() =>
 															recordRecentRoom({
 																id: room.id,
-																name: stripRoomDurationSuffix(room.name),
+																name,
 																location: room.location,
 																capacity: room.capacity,
 																floor: getRoomFloor(room),

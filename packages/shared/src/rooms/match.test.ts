@@ -76,6 +76,20 @@ describe("normalizeRooms", () => {
 		assert.equal(r.number, "GML Quiet Room");
 		assert.equal(r.label, "GML Quiet Room");
 	});
+
+	it("takes a room's photo from whichever variant has one", () => {
+		const url = "https://libapps.s3.amazonaws.com/accounts/1/images/471.jpg";
+		const [r] = normalizeRooms([
+			{ ...room("Science 471 (1 hour)", []), imageUrl: null },
+			{ ...room("Science 471 (2 hours)", []), imageUrl: url },
+		]);
+		assert.equal(r.imageUrl, url);
+	});
+
+	it("leaves the photo null when the feed has none", () => {
+		const [r] = normalizeRooms([room("Science 471", [])]);
+		assert.equal(r.imageUrl, null);
+	});
 });
 
 describe("classifyRooms", () => {
