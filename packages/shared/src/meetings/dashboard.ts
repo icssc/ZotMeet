@@ -29,6 +29,53 @@ export interface DashboardModel<T> {
 	upcoming: DashboardUpcomingItem<T>[];
 }
 
+const MEETING_TIME_ZONE = "America/Los_Angeles";
+
+function getZoneOffsetMs(instantMs: number, timeZone: string): number {
+	const parts = new Intl.DateTimeFormat("en-US", {
+		timeZone,
+		hourCycle: "h23",
+		year: "numeric",
+		month: "numeric",
+		day: "numeric",
+		hour: "numeric",
+		minute: "numeric",
+		second: "numeric",
+	}).formatToParts(new Date(instantMs));
+	const get = (type: string) =>
+		Number(parts.find((p) => p.type === type)?.value);
+	const asUtc = Date.UTC(
+		get("year"),
+		get("month") - 1,
+		get("day"),
+		get("hour"),
+		get("minute"),
+		get("second"),
+	);
+	return asUtc - Math.floor(instantMs / 1000) * 1000;
+}
+
+function zonedWallTimeToMs(wallAsUtcMs: number, timeZone: string): number {
+	const guess = wallAsUtcMs - getZoneOffsetMs(wallAsUtcMs, timeZone);
+	return wallAsUtcMs - getZoneOffsetMs(guess, timeZone);
+}
+
+function getZonedDay(
+	instant: Date,
+	timeZone: string,
+): [number, number, number] {
+	const [y, mo, da] = new Intl.DateTimeFormat("en-CA", {
+		timeZone,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	})
+		.format(instant)
+		.split("-")
+		.map(Number);
+	return [y, mo, da];
+}
+
 export function buildDashboardModel<T extends MeetingWithDates>({
 	meetings,
 	memberId,
@@ -37,16 +84,17 @@ export function buildDashboardModel<T extends MeetingWithDates>({
 }: DashboardModelInput<T>): DashboardModel<T> {
 	const scheduledDates: Record<string, number> = {};
 	for (const [id, block] of Object.entries(scheduledMeetingMap)) {
-		const d = block.scheduledDate;
+		const [y, mo, da] = getZonedDay(block.scheduledDate, MEETING_TIME_ZONE);
 		const [h = "0", min = "0", s = "0"] = block.scheduledFromTime.split(":");
-		scheduledDates[id] = new Date(
-			d.getUTCFullYear(),
-			d.getUTCMonth(),
-			d.getUTCDate(),
+		const wallAsUtcMs = Date.UTC(
+			y,
+			mo - 1,
+			da,
 			Number(h),
 			Number(min),
 			Number(s),
-		).getTime();
+		);
+		scheduledDates[id] = zonedWallTimeToMs(wallAsUtcMs, MEETING_TIME_ZONE);
 	}
 	const startOfTodayMs = new Date(nowMs).setHours(0, 0, 0, 0);
 
