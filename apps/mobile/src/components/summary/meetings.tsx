@@ -85,7 +85,7 @@ export function Meetings({
 	// Read on every render, not defaulted inside the memo, so a list that stays
 	// mounted across midnight re-buckets on its next render.
 	const todayMs = getStartOfTodayMs();
-	const { meetings: displayMeetings } = useMemo(
+	const { counts, meetings: displayMeetings } = useMemo(
 		() =>
 			buildMeetingsListModel({
 				meetings,
@@ -193,6 +193,7 @@ export function Meetings({
 						<FilterChip
 							key={f}
 							label={MEETINGS_LIST_FILTER_LABELS[f]}
+							count={counts[f]}
 							active={activeFilter === f}
 							onPress={() => setActiveFilter(f)}
 						/>
