@@ -1,6 +1,10 @@
 import "server-only";
 
 import { mergeContiguousTimeBlocks } from "@/lib/meetings/utils";
+import {
+	getCurrentWeekDateForAnchor,
+	isAnchorDateString,
+} from "@/lib/types/chrono";
 import { getScheduledTimeBlocks } from "@/server/data/meeting/queries";
 
 function combineDateAndTime(date: Date, time: string): string {
@@ -37,7 +41,12 @@ export async function buildGoogleCalendarLink(meeting: {
 	if (!mergedInterval) return null;
 
 	// all blocks are now on the same date
-	const date = blocks[0].scheduledDate;
+	const scheduledDate = blocks[0].scheduledDate;
+	// "Days of the week" meetings store a 2023 ANCHOR_DATE as a stand-in for
+	// the weekday, not a real date — resolve it to this week's occurrence.
+	const date = isAnchorDateString(scheduledDate.toISOString().split("T")[0])
+		? getCurrentWeekDateForAnchor(scheduledDate)
+		: scheduledDate;
 
 	const start = combineDateAndTime(date, mergedInterval.from);
 	const end = combineDateAndTime(date, mergedInterval.to);
