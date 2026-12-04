@@ -16,6 +16,7 @@ import {
 } from "@zotmeet/shared";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/shallow";
+import { RoomPhotoTooltip } from "@/components/studyrooms/room-photo-tooltip";
 import type { BestTimeRooms } from "@/hooks/use-study-room-flow";
 import { cn } from "@/lib/utils";
 import { useRoomFlowStore } from "@/store/useRoomFlowStore";
@@ -90,21 +91,26 @@ function RoomGroupCard({
 				{fits.map((fit) => {
 					const isActive = fit.room.key === selectedRoomKey;
 					return (
-						<Chip
+						<RoomPhotoTooltip
 							key={fit.room.key}
-							icon={<PlaceIcon />}
-							label={fit.room.number}
-							size="small"
-							color={isActive ? "primary" : "default"}
-							variant={isActive ? "filled" : "outlined"}
-							aria-label={fit.room.label}
-							aria-pressed={isActive}
-							onClick={(e) => {
-								// Inside the card's label: don't let it re-pick the lead.
-								e.preventDefault();
-								selectRoom(fit.room.key);
-							}}
-						/>
+							imageUrl={fit.room.imageUrl}
+							name={fit.room.label}
+						>
+							<Chip
+								icon={<PlaceIcon />}
+								label={fit.room.number}
+								size="small"
+								color={isActive ? "primary" : "default"}
+								variant={isActive ? "filled" : "outlined"}
+								aria-label={fit.room.label}
+								aria-pressed={isActive}
+								onClick={(e) => {
+									// Inside the card's label: don't let it re-pick the lead.
+									e.preventDefault();
+									selectRoom(fit.room.key);
+								}}
+							/>
+						</RoomPhotoTooltip>
 					);
 				})}
 			</span>

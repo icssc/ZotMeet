@@ -4032,6 +4032,7 @@ export interface operations {
                              * @example https://spaces.lib.uci.edu/space/44670
                              */
                             url: string;
+                            imageUrl: string | null;
                             /** @description The time slots available for this room */
                             slots: {
                                 studyRoomId: string;
@@ -4173,6 +4174,7 @@ export interface operations {
                              * @example https://spaces.lib.uci.edu/space/44670
                              */
                             url: string;
+                            imageUrl: string | null;
                             /** @description The time slots available for this room */
                             slots: {
                                 studyRoomId: string;

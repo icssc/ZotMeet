@@ -4,6 +4,21 @@ const nextConfig = {
 	// Workspace packages ship TypeScript source; Next treats symlinked packages
 	// as externals unless told to compile them.
 	transpilePackages: ["@zotmeet/shared"],
+	images: {
+		remotePatterns: [
+			{
+				protocol: "https",
+				hostname: "s3.amazonaws.com",
+				pathname: "/libapps/**",
+			},
+			...[
+				"libapps.s3.amazonaws.com",
+				"d2jv02qf7xgjwx.cloudfront.net",
+				"d68g328n4ug0e.cloudfront.net",
+				"grunigen.lib.uci.edu",
+			].map((hostname) => ({ protocol: "https", hostname })),
+		],
+	},
 	async rewrites() {
 		return [
 			{
