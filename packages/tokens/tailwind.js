@@ -22,6 +22,7 @@ const colors = {
 	background: "hsl(var(--background))",
 	foreground: "hsl(var(--foreground))",
 	card: pair("card"),
+	"card-muted-foreground": "hsl(var(--card-muted-foreground))",
 	popover: pair("popover"),
 	primary: pair("primary"),
 	paper: pair("paper"),
@@ -80,6 +81,8 @@ const nativeInkColors = {
 	"primary-tint": "hsl(var(--primary-tint))",
 	"primary-ledge": "hsl(var(--primary-ledge))",
 	"action-hover": "hsl(var(--action-hover))",
+	divider: "hsl(var(--divider))",
+	"card-gradient": "hsl(var(--card-gradient))",
 };
 
 /** `--radius` is set to `0.3rem` in each app's global stylesheet. */

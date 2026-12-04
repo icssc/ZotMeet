@@ -1,24 +1,20 @@
-import { Link } from "expo-router";
-import { Pressable } from "react-native";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { Screen } from "@/components/ui/screen";
+import { GroupsPage } from "@/components/groups/groups-page";
+import { ResourceGate } from "@/components/ui/resource-gate";
+import { useGroups } from "@/hooks/use-groups";
 
-/** Route: `/groups`. Each row pushes the dynamic `/groups/[id]` route. */
-const GROUP_IDS = ["icssc-projects", "cs-161", "capstone"];
-
+/** Route: `/groups` — counterpart to the web app's `app/groups/page.tsx`. */
 export default function GroupsScreen() {
+	const groups = useGroups();
+
 	return (
-		<Screen title="Groups" subtitle="Route: /groups">
-			{GROUP_IDS.map((id) => (
-				<Link key={id} href={`/groups/${id}`} asChild>
-					<Pressable className="active:opacity-70">
-						<Card>
-							<CardTitle>{id}</CardTitle>
-							<CardDescription>Tap to push /groups/{id}</CardDescription>
-						</Card>
-					</Pressable>
-				</Link>
-			))}
-		</Screen>
+		<ResourceGate title="Groups" noun="groups" resource={groups}>
+			{(ready) => (
+				<GroupsPage
+					groups={ready.groups}
+					onRefresh={ready.refresh}
+					refreshing={ready.refreshing}
+				/>
+			)}
+		</ResourceGate>
 	);
 }

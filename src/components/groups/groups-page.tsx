@@ -11,6 +11,12 @@ import {
 	TextField,
 	Typography,
 } from "@mui/material";
+import {
+	buildGroupsListModel,
+	GROUPS_LIST_FILTER_LABELS,
+	GROUPS_LIST_FILTERS,
+	type GroupsListFilter,
+} from "@zotmeet/shared";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { CreateGroupDialog } from "@/components/groups/create-group-dialog";
@@ -21,8 +27,6 @@ import type { NotificationItem } from "@/lib/auth/user";
 import type { GroupWithDetails } from "@/server/data/groups/queries";
 import { InviteDecision } from "./invite-decisions";
 
-type FilterTab = "all" | "created" | "availability";
-
 interface GroupsPageProps {
 	groups: GroupWithDetails[];
 	notifications: NotificationItem[];
@@ -32,7 +36,7 @@ const INITIAL_ACTION_REQUIRED_COUNT = 2;
 
 export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 	const [search, setSearch] = useState("");
-	const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
+	const [activeFilter, setActiveFilter] = useState<GroupsListFilter>("all");
 	const [createDialogOpen, setCreateDialogOpen] = useState(false);
 	const [showAllActionRequired, setShowAllActionRequired] = useState(false);
 	const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -41,60 +45,25 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 
 	const searchTrimmed = search.trim();
 
-	const filteredGroups = useMemo(() => {
-		let result = groups;
-
-		if (searchTrimmed) {
-			const query = searchTrimmed.toLowerCase();
-			result = result.filter((g) => g.name.toLowerCase().includes(query));
-		}
-
-		switch (activeFilter) {
-			case "created":
-				result = result.filter((g) => g.isCreator);
-				break;
-			case "availability":
-				result = result.filter((g) => g.upcomingMeetingName);
-				break;
-		}
-
-		return result;
-	}, [groups, searchTrimmed, activeFilter]);
-
-	const counts = useMemo(() => {
-		const baseGroups = searchTrimmed
-			? groups.filter((g) =>
-					g.name.toLowerCase().includes(searchTrimmed.toLowerCase()),
-				)
-			: groups;
-
-		return {
-			all: baseGroups.length,
-			created: baseGroups.filter((g) => g.isCreator).length,
-			availability: baseGroups.filter((g) => g.upcomingMeetingName).length,
-		};
-	}, [groups, searchTrimmed]);
-
-	const actionRequiredGroups = useMemo(
-		() =>
-			filteredGroups.filter(
-				(g) => g.needsAvailability && g.ownerEmail !== null,
-			),
-		[filteredGroups],
+	// Shared with the Expo app's `GroupsPage`, so search and filters match.
+	const {
+		counts,
+		groups: filteredGroups,
+		actionRequired: actionRequiredGroups,
+		isFilteredEmpty,
+	} = useMemo(
+		() => buildGroupsListModel({ groups, search, filter: activeFilter }),
+		[groups, search, activeFilter],
 	);
 
 	const visibleActionGroups = showAllActionRequired
 		? actionRequiredGroups
 		: actionRequiredGroups.slice(0, INITIAL_ACTION_REQUIRED_COUNT);
 
-	const showNoGroupsFound =
-		filteredGroups.length === 0 &&
-		(searchTrimmed.length > 0 || activeFilter !== "all");
-
 	const [showJoinGroup, setShowJoinGroup] = useState(false);
 
 	return (
-		<Box sx={{ width: "100%" }}>
+		<div className="w-full">
 			<Box
 				sx={{
 					mb: 4,
@@ -103,9 +72,7 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 				}}
 			>
 				<Typography variant="h3">Groups</Typography>
-				<Box
-					sx={{ ml: "auto", display: "flex", alignItems: "center", gap: 1.5 }}
-				>
+				<div className="ml-auto flex items-center gap-3">
 					<Badge badgeContent={unreadCount} color="primary">
 						<Button
 							size="square"
@@ -122,7 +89,7 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 					>
 						<Add />
 					</Button>
-				</Box>
+				</div>
 			</Box>
 
 			<MobileNotificationsDrawer
@@ -184,30 +151,21 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 				</Box>
 			</Box>
 
-			<Box sx={{ mt: 2, display: "flex", gap: 0.5 }}>
-				<FilterChip
-					label="All"
-					count={counts.all}
-					active={activeFilter === "all"}
-					onClick={() => setActiveFilter("all")}
-				/>
-				<FilterChip
-					label="By You"
-					count={counts.created}
-					active={activeFilter === "created"}
-					onClick={() => setActiveFilter("created")}
-				/>
-				<FilterChip
-					label="Upcoming"
-					count={counts.availability}
-					active={activeFilter === "availability"}
-					onClick={() => setActiveFilter("availability")}
-				/>
-			</Box>
+			<div className="mt-4 flex gap-1">
+				{GROUPS_LIST_FILTERS.map((filter) => (
+					<FilterChip
+						key={filter}
+						label={GROUPS_LIST_FILTER_LABELS[filter]}
+						count={counts[filter]}
+						active={activeFilter === filter}
+						onClick={() => setActiveFilter(filter)}
+					/>
+				))}
+			</div>
 
 			<Box sx={{ mt: 3, display: { sm: "none" } }}>
 				{actionRequiredGroups.length > 0 && (
-					<Box sx={{ mb: 3 }}>
+					<div className="mb-6">
 						<Typography
 							variant="overline"
 							color="text.disabled"
@@ -259,11 +217,11 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 								{showAllActionRequired ? "Show Less" : "Show More"}
 							</Button>
 						)}
-					</Box>
+					</div>
 				)}
 			</Box>
 
-			<Box sx={{ mt: 4 }}>
+			<div className="mt-8">
 				<Typography color="text.disabled" sx={{ p: 0.5 }}>
 					All ({searchTrimmed.length > 0 ? filteredGroups.length : counts.all})
 				</Typography>
@@ -275,43 +233,36 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 							gap: { xs: 1, sm: 4 },
 						}}
 					>
-						{filteredGroups
-							.filter((group) => group.ownerEmail !== null)
-							.toSorted((a, b) => {
-								const priority = (g: typeof a) =>
-									g.needsAvailability ? 0 : g.upcomingMeetingName ? 1 : 2;
-								return priority(a) - priority(b);
-							})
-							.map((group) => (
-								<Box
-									key={group.id}
-									sx={{
-										display: {
-											xs: group.needsAvailability ? "none" : "block",
-											sm: "block",
-										},
-									}}
-								>
-									<GroupCard
-										id={group.id}
-										name={group.name}
-										description={group.description}
-										members={group.members}
-										totalMeetings={group.totalMeetings}
-										totalMembers={group.memberCount}
-										creatorName={group.creatorName}
-										creatorAvatar={group.creatorAvatar}
-										actionRequired={group.needsAvailability}
-										upcomingMeetingName={group.upcomingMeetingName}
-										icon={group.icon}
-									/>
-								</Box>
-							))}
+						{filteredGroups.map((group) => (
+							<Box
+								key={group.id}
+								sx={{
+									display: {
+										xs: group.needsAvailability ? "none" : "block",
+										sm: "block",
+									},
+								}}
+							>
+								<GroupCard
+									id={group.id}
+									name={group.name}
+									description={group.description}
+									members={group.members}
+									totalMeetings={group.totalMeetings}
+									totalMembers={group.memberCount}
+									creatorName={group.creatorName}
+									creatorAvatar={group.creatorAvatar}
+									actionRequired={group.needsAvailability}
+									upcomingMeetingName={group.upcomingMeetingName}
+									icon={group.icon}
+								/>
+							</Box>
+						))}
 					</Box>
 				) : (
 					<div className="flex min-h-[500px] flex-col items-center justify-center py-20">
 						<Image src="/mascot.svg" alt="mascot" width={111} height={111} />
-						{showNoGroupsFound ? (
+						{isFilteredEmpty ? (
 							<Typography
 								variant="h5"
 								color="textSecondary"
@@ -331,7 +282,7 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 						)}
 					</div>
 				)}
-			</Box>
+			</div>
 
 			<CreateGroupDialog
 				open={createDialogOpen}
@@ -339,6 +290,6 @@ export function GroupsPage({ groups, notifications }: GroupsPageProps) {
 			/>
 
 			<InviteDecision open={showJoinGroup} onOpenChange={setShowJoinGroup} />
-		</Box>
+		</div>
 	);
 }

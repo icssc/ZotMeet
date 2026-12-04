@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
  * Native counterpart to the web app's `FilterChip`: a flat toggle showing a
  * label and a count, filled with the MUI secondary navy when active and the
  * `action.hover` wash when not. The web sizes it up at `sm`; this is the
- * `xs` size, which is the only one a phone shows.
+ * `xs` size, which is the only one a phone shows. Unlike the web, `count` is
+ * optional: the Groups Figma draws its chips without one.
  */
 export function FilterChip({
 	label,
@@ -15,7 +16,7 @@ export function FilterChip({
 	onPress,
 }: {
 	label: string;
-	count: number;
+	count?: number;
 	active: boolean;
 	onPress: () => void;
 }) {
@@ -35,7 +36,7 @@ export function FilterChip({
 					active ? "text-secondary-main-foreground" : "text-foreground",
 				)}
 			>
-				{label} {count}
+				{count === undefined ? label : `${label} ${count}`}
 			</Text>
 		</Pressable>
 	);
