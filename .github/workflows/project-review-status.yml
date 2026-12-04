@@ -29,7 +29,8 @@
 #     so a workflow pushed on another branch can't read it either.
 #
 # Setup:
-#   1. Fill in ORG and PROJECT_NUMBER (the number in the project URL).
+#   1. Fill in ORG and PROJECT_NUMBER at the top of the script (the number in
+#      the project URL).
 #   2. The default GITHUB_TOKEN can't edit org-level projects, so this uses a
 #      ZotMeet lead's classic PAT (scopes: `public_repo` + `project`, set to
 #      expire), saved as PROJECT_TOKEN in Settings > Environments >
@@ -67,14 +68,6 @@ concurrency:
   group: project-board-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
   cancel-in-progress: false
 
-env:
-  ORG: icssc              # project owner
-  PROJECT_NUMBER: "29"    # ZotMeet Kanban Board
-  STATUS_FIELD: Status
-  COL_IN_PROGRESS: In progress
-  COL_READY: Ready for Review
-  COL_IN_REVIEW: In review
-
 jobs:
   sync:
     # Dependabot-triggered runs don't get Actions secrets.
@@ -86,8 +79,21 @@ jobs:
         with:
           github-token: ${{ secrets.PROJECT_TOKEN }}
           script: |
-            const env = process.env;
-            const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+            const ORG = 'icssc';           // project owner
+            const PROJECT_NUMBER = 29;     // ZotMeet Kanban Board
+            const STATUS_FIELD = 'Status';
+            const COL = { draft: 'In progress', ready: 'Ready for Review', review: 'In review' };
+            const { owner, repo } = context.repo;
+
+            // Which Status column a PR belongs in. See the table at the top of this file.
+            function column(pr) {
+              // TODO(human): return COL.draft / COL.review / COL.ready for this PR.
+              // Hint: drafts first. Then pick the newest APPROVED/CHANGES_REQUESTED
+              // review (skip the PR author's own) from pr.latestOpinionatedReviews.nodes,
+              // sorted by submittedAt. A pending reviewer request or an APPROVED
+              // verdict both mean "In review".
+              throw new Error('column() not implemented');
+            }
 
             // 1. Which PR(s)? From pull_request_target the payload names it.
             //    From workflow_run, match open PRs on the head SHA GitHub
@@ -106,8 +112,10 @@ jobs:
               }
             }
 
-            // 2. Look up the project, its Status field and options.
-            const { organization } = await github.graphql(`
+            // 2. Look up the project and its Status field, and resolve every
+            //    column name to its option id up front, so a misconfigured
+            //    board fails before any card is touched.
+            const { organization: { projectV2: project } } = await github.graphql(`
               query($org: String!, $num: Int!, $field: String!) {
                 organization(login: $org) {
                   projectV2(number: $num) {
@@ -117,8 +125,14 @@ jobs:
                     }
                   }
                 }
-              }`, { org: env.ORG, num: Number(env.PROJECT_NUMBER), field: env.STATUS_FIELD });
-            const project = organization.projectV2;
+              }`, { org: ORG, num: PROJECT_NUMBER, field: STATUS_FIELD });
+
+            const optionId = Object.fromEntries(project.field.options.map(o => [o.name, o.id]));
+            const missing = Object.values(COL).filter(name => !optionId[name]);
+            if (missing.length) {
+              core.setFailed(`Missing ${STATUS_FIELD} option(s): ${missing.join(', ')}`);
+              return;
+            }
 
             for (const number of numbers) {
               // 3. Read the PR's current state and pick the column.
@@ -140,41 +154,21 @@ jobs:
                 core.info(`PR #${number} is ${pr.state}; leaving it alone.`);
                 continue;
               }
+              const target = column(pr);
 
-              const author = pr.author?.login;
-              const verdicts = pr.latestOpinionatedReviews.nodes
-                .filter(r => r.author?.login !== author &&
-                             (r.state === 'APPROVED' || r.state === 'CHANGES_REQUESTED'))
-                .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''));
-              const latest = verdicts.at(-1)?.state;
-
-              let target;
-              if (pr.isDraft) target = env.COL_IN_PROGRESS;
-              else if (pr.reviewRequests.totalCount > 0) target = env.COL_IN_REVIEW;
-              else if (latest === 'APPROVED') target = env.COL_IN_REVIEW;
-              else target = env.COL_READY;
-
-              const option = project.field.options.find(o => o.name === target);
-              if (!option) {
-                core.setFailed(`No "${target}" option in the ${env.STATUS_FIELD} field.`);
-                return;
-              }
-
-              // 4. Add the PR to the project (returns the existing card if it's already there).
-              const { addProjectV2ItemById } = await github.graphql(`
+              // 4. Add the PR to the project (returns the existing card if it's
+              //    already there), and bring the card back if it was archived.
+              const { addProjectV2ItemById: { item } } = await github.graphql(`
                 mutation($p: ID!, $c: ID!) {
-                  addProjectV2ItemById(input: { projectId: $p, contentId: $c }) { item { id } }
+                  addProjectV2ItemById(input: { projectId: $p, contentId: $c }) {
+                    item { id isArchived }
+                  }
                 }`, { p: project.id, c: pr.id });
-
-              // 4b. If the card was archived, bring it back.
-              const itemId = addProjectV2ItemById.item.id;
-              const { node } = await github.graphql(`
-                query($i: ID!) { node(id: $i) { ... on ProjectV2Item { isArchived } } }`, { i: itemId });
-              if (node?.isArchived) {
+              if (item.isArchived) {
                 await github.graphql(`
                   mutation($p: ID!, $i: ID!) {
                     unarchiveProjectV2Item(input: { projectId: $p, itemId: $i }) { item { id } }
-                  }`, { p: project.id, i: itemId });
+                  }`, { p: project.id, i: item.id });
               }
 
               // 5. Set its column.
@@ -184,7 +178,7 @@ jobs:
                     projectId: $p, itemId: $i, fieldId: $f,
                     value: { singleSelectOptionId: $o }
                   }) { projectV2Item { id } }
-                }`, { p: project.id, i: itemId, f: project.field.id, o: option.id });
+                }`, { p: project.id, i: item.id, f: project.field.id, o: optionId[target] });
 
               core.info(`PR #${number} (${context.eventName}) -> ${target}`);
             }
