@@ -1,0 +1,21 @@
+# .github/workflows/pr-review-relay.yml
+#
+# Signal-only: fires when a PR review is submitted so that
+# project-review-status.yml (which holds PROJECT_TOKEN) can react via
+# workflow_run. There's no pull_request_review_target event, and this run uses
+# the PR's own copy of this file, so it gets no secrets and no permissions,
+# and the privileged workflow trusts nothing it produces.
+
+name: PR review relay
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Review submitted; project-review-status.yml will resync this PR."
