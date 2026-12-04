@@ -11,9 +11,9 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Drawer } from "@/components/ui/drawer";
 import { FieldButton, Input } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
-import { Text } from "@/components/ui/text";
 import { Icon } from "@/lib/icons";
 import { colorsFor } from "@/lib/theme";
+import { Typography } from "../ui/typography";
 
 export function formatTime(date: Date): string {
 	const hours = date.getHours();
@@ -24,21 +24,31 @@ export function formatTime(date: Date): string {
 }
 export default function SearchBar({
 	buildings,
+	onChangeText,
+	date,
+	setDate,
+	startTime,
+	setStartTime,
+	endTime,
+	setEndTime,
+	buildingsSelected,
+	setBuildingsSelected,
 }: {
 	buildings: readonly string[];
+	onChangeText?: (text: string) => void;
+	date: Date;
+	startTime: Date;
+	endTime: Date;
+	setDate: (date: Date) => void;
+	setStartTime: (time: Date) => void;
+	setEndTime: (time: Date) => void;
+	buildingsSelected: string[];
+	setBuildingsSelected: (buildings: string[]) => void;
 }) {
 	const availabilityColor = "#86efac";
 	const notAvailableColor = "#fca5a5";
-	const handleSearch = (text: string) => {
-		console.log("Searching for:", text);
-	};
+
 	const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-	const [startTime, setStartTime] = useState<Date | null>(
-		new Date(0, 0, 0, 9, 0, 0),
-	);
-	const [endTime, setEndTime] = useState<Date | null>(
-		new Date(0, 0, 0, 17, 0, 0),
-	);
 	const { colorScheme } = useColorScheme();
 	const colors = colorsFor(colorScheme);
 
@@ -48,13 +58,12 @@ export default function SearchBar({
 
 	const activeValue = activeTime === "start" ? startTime : endTime;
 
-	const [draftDate, setDraftDate] = useState<Date | null>(null);
-	const [toggle, setToggle] = useState<string[]>([]);
 	const toggleBuilding = (b: string) =>
-		setToggle((prev) =>
-			prev.includes(b) ? prev.filter((x) => x !== b) : [...prev, b],
+		setBuildingsSelected(
+			buildingsSelected.includes(b)
+				? buildingsSelected.filter((x) => x !== b)
+				: [...buildingsSelected, b],
 		);
-
 	const closeDrawer = () => {
 		setIsDrawerOpen(false);
 		setActiveTime(null);
@@ -72,7 +81,7 @@ export default function SearchBar({
 				}}
 				placeholder="Search Rooms"
 				startAdornment={<Icon name="search" size={28} />}
-				onSubmitEditing={(e) => handleSearch(e.nativeEvent.text)}
+				onChangeText={onChangeText}
 				autoCapitalize="none"
 				autoCorrect={false}
 				returnKeyType="search"
@@ -84,36 +93,32 @@ export default function SearchBar({
 				className="shrink-0 items-center justify-center px-2 py-1 active:opacity-60"
 			>
 				<Icon name="filter-list" size={24} className="text-action-active" />
-				<Text className="text-[10px] text-foreground" numberOfLines={1}>
+				<Typography className="text-[10px] text-foreground" numberOfLines={1}>
 					Filter & Sort
-				</Text>
+				</Typography>
 			</Pressable>
-			<View className="bg-background p-1">
+			<View className="p-1">
 				<Drawer open={isDrawerOpen} onClose={() => closeDrawer()}>
 					<Legend
 						availabilityColor={availabilityColor}
 						notAvailableColor={notAvailableColor}
 					/>
 					<View className="p-1">
-						<Text className="mt-4 font-semibold text-foreground text-xl">
+						<Typography className="mt-4 font-semibold text-foreground text-xl">
 							Room Settings
-						</Text>
-						<Text className="text-muted-foreground text-sm">
+						</Typography>
+						<Typography className="text-muted-foreground text-sm">
 							Filter through UCI buildings and room amenities to find the study
 							room for you.
-						</Text>
+						</Typography>
 						<View className="mt-4">
-							<DatePicker
-								label="Date"
-								value={draftDate}
-								onChange={setDraftDate}
-							/>
+							<DatePicker label="Date" value={date} onChange={setDate} />
 						</View>
 						<View className="w-full flex-row justify-end">
 							<Button
 								color="inherit"
 								label="Clear Selected"
-								onPress={() => setDraftDate(null)}
+								onPress={() => setDate(new Date())}
 							/>
 						</View>
 
@@ -182,14 +187,14 @@ export default function SearchBar({
 								}}
 							/>
 						</View>
-						<Text className="text-muted-foreground">Buildings</Text>
+						<Typography variant="body2" className="text-muted-foreground">Buildings</Typography>
 						<View className="flex-row flex-wrap gap-2 pt-2">
 							{buildings.map((building) => (
 								<Pill
 									key={building}
 									label={building}
 									onPress={() => toggleBuilding(building)}
-									selected={toggle.includes(building)}
+									selected={buildingsSelected.includes(building)}
 								/>
 							))}
 						</View>
