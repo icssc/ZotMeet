@@ -1,8 +1,9 @@
 # .github/workflows/project-review-status.yml
 #
 # Keeps each PR's card on the ZotMeet project board in the right column.
-# The column is recomputed from the PR's *current* state on every run, so
-# events arriving out of order can't leave a card in the wrong place:
+# The column is recomputed from the PR's *current* state on every run, and
+# runs for the same PR are serialized (see `concurrency`), so events arriving
+# out of order can't leave a card in the wrong place:
 #
 #   draft                                              -> In progress
 #   a reviewer is requested                            -> In review
@@ -56,8 +57,15 @@ on:
 # The GITHUB_TOKEN isn't used; all API calls go through PROJECT_TOKEN.
 permissions: {}
 
-# No concurrency group: each run reads live PR state, so the last run to
-# finish always writes the right column regardless of event order.
+# One run per PR at a time. Each run reads the PR's state and then writes, so
+# two overlapping runs could let the one that read *older* state write last.
+# The workflow_run payload has no PR number, but both triggers carry the PR's
+# head SHA, so that's the per-PR key. A queued run replaced by a newer one is
+# fine: the newer one reads fresher state. (Events on either side of a push
+# get different keys; the next event for that PR corrects any leftover.)
+concurrency:
+  group: project-board-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
 
 env:
   ORG: icssc              # project owner
