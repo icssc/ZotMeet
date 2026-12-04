@@ -14,6 +14,15 @@
 #
 # Comment-only reviews and reviews by the PR author never count as a verdict.
 #
+# Triggers:
+#   - workflow_run (PR review relay): resyncs that one PR within ~1 min.
+#   - schedule, every 15 min: resyncs every open PR. Safety net for events
+#     the relay misses, e.g. a PR whose merge ref predates a relay change, so
+#     its old relay copy doesn't listen for that event. Also means a card
+#     dragged by hand is put back within 15 min.
+#   - workflow_dispatch: same full resync, from the Actions tab.
+#   Cards already in the right column aren't written, so sweeps are quiet.
+#
 # "Ready for Review" = ready, waiting for a reviewer to be assigned (or to be
 #                      re-requested after the author addresses changes).
 # "In review"        = a reviewer is assigned / has approved.
@@ -54,6 +63,9 @@ on:
   workflow_run:
     workflows: [PR review relay]
     types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
 
 # The GITHUB_TOKEN isn't used; all API calls go through PROJECT_TOKEN.
 permissions: {}
@@ -64,8 +76,10 @@ permissions: {}
 # so that's the per-PR key. A queued run replaced by a newer one is
 # fine: the newer one reads fresher state. (Events on either side of a push
 # get different keys; the next event for that PR corrects any leftover.)
+# Full sweeps share one key; a sweep overlapping a per-PR run is corrected by
+# the next sweep at worst.
 concurrency:
-  group: project-board-${{ github.event.workflow_run.head_sha }}
+  group: project-board-${{ github.event.workflow_run.head_sha || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
@@ -96,15 +110,18 @@ jobs:
               return pr.reviewRequests.totalCount > 0 || latest === 'APPROVED' ? COL.review : COL.ready;
             }
 
-            // 1. Which PR(s)? Match open PRs on the head SHA GitHub recorded
-            //    for the relay run (forks included). The relay's own outputs
-            //    and payload are never trusted.
+            // 1. Which PR(s)? Sweeps (schedule / manual) take every open PR.
+            //    Relay runs match open PRs on the head SHA GitHub recorded for
+            //    the run (forks included). The relay's own outputs and payload
+            //    are never trusted.
             const run = context.payload.workflow_run;
+            const trigger = run ? run.event : context.eventName;
             const open = await github.paginate(github.rest.pulls.list,
               { owner, repo, state: 'open', per_page: 100 });
-            const numbers = open.filter(p => p.head.sha === run.head_sha).map(p => p.number);
+            const numbers = (run ? open.filter(p => p.head.sha === run.head_sha) : open)
+              .map(p => p.number);
             if (!numbers.length) {
-              core.info(`No open PR at ${run.head_sha}; nothing to do.`);
+              core.info(run ? `No open PR at ${run.head_sha}; nothing to do.` : 'No open PRs.');
               return;
             }
 
@@ -133,7 +150,7 @@ jobs:
             for (const number of numbers) {
               // 3. Read the PR's current state and pick the column.
               const { repository: { pullRequest: pr } } = await github.graphql(`
-                query($owner: String!, $repo: String!, $n: Int!) {
+                query($owner: String!, $repo: String!, $n: Int!, $field: String!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $n) {
                       id isDraft state
@@ -142,15 +159,31 @@ jobs:
                       latestOpinionatedReviews(first: 50) {
                         nodes { author { login } state submittedAt }
                       }
+                      projectItems(first: 20, includeArchived: true) {
+                        nodes {
+                          isArchived project { id }
+                          status: fieldValueByName(name: $field) {
+                            ... on ProjectV2ItemFieldSingleSelectValue { name }
+                          }
+                        }
+                      }
                     }
                   }
-                }`, { owner, repo, n: number });
+                }`, { owner, repo, n: number, field: STATUS_FIELD });
 
               if (pr.state !== 'OPEN') {
                 core.info(`PR #${number} is ${pr.state}; leaving it alone.`);
                 continue;
               }
               const target = column(pr);
+
+              // Already right? Skip the writes, so sweeps don't spam the
+              // board's history with no-op status changes.
+              const card = pr.projectItems.nodes.find(i => i.project.id === project.id);
+              if (card && !card.isArchived && card.status?.name === target) {
+                core.info(`PR #${number} (${trigger}) already in ${target}.`);
+                continue;
+              }
 
               // 4. Add the PR to the project (returns the existing card if it's
               //    already there), and bring the card back if it was archived.
@@ -176,5 +209,5 @@ jobs:
                   }) { projectV2Item { id } }
                 }`, { p: project.id, i: item.id, f: project.field.id, o: optionId[target] });
 
-              core.info(`PR #${number} (${run.event}) -> ${target}`);
+              core.info(`PR #${number} (${trigger}) -> ${target}`);
             }
