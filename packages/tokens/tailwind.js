@@ -22,6 +22,7 @@ const colors = {
 	background: "hsl(var(--background))",
 	foreground: "hsl(var(--foreground))",
 	card: pair("card"),
+	"card-muted-foreground": "hsl(var(--card-muted-foreground))",
 	popover: pair("popover"),
 	primary: pair("primary"),
 	paper: pair("paper"),
@@ -81,7 +82,6 @@ const nativeInkColors = {
 	"primary-ledge": "hsl(var(--primary-ledge))",
 	"action-hover": "hsl(var(--action-hover))",
 	divider: "hsl(var(--divider))",
-	"card-muted-foreground": "hsl(var(--card-muted-foreground))",
 	"card-gradient": "hsl(var(--card-gradient))",
 };
 

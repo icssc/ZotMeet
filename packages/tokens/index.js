@@ -23,6 +23,7 @@ const light = {
 	foreground: "222.2 84% 4.9%",
 	card: "0 0% 100%",
 	"card-foreground": "222.2 84% 4.9%",
+	"card-muted-foreground": "215.6 15.4% 34.3%" /* Tailwind gray-600 #4A5565 */,
 	popover: "0 0% 100%",
 	"popover-foreground": "222.2 84% 4.9%",
 	primary: "344.4 84.5% 67.1%",
@@ -73,8 +74,7 @@ const light = {
 	"primary-tint": "340 100% 97%" /* rgba(255,135,166,0.1) on white */,
 	"primary-ledge": "344.6 55.3% 57.1%" /* rgba(0,0,0,0.15) over primary */,
 	"action-hover": "0 0% 96%" /* rgba(0,0,0,0.04) on white */,
-	divider: "0 0% 88%",
-	"card-muted-foreground": "215.6 15.4% 34.3%",
+	divider: "0 0% 88%" /* rgba(0,0,0,0.12) on white */,
 	"card-gradient": "0 100% 92.5%",
 
 	/*
@@ -102,6 +102,7 @@ const dark = {
 	foreground: "210 40% 98%",
 	card: "222.2 84% 4.9%",
 	"card-foreground": "210 40% 98%",
+	"card-muted-foreground": "215 20.2% 65.1%" /* same as muted-foreground */,
 	popover: "222.2 84% 4.9%",
 	"popover-foreground": "210 40% 98%",
 	primary: "344.4 84.5% 67.1%",
@@ -141,8 +142,7 @@ const dark = {
 	"primary-tint": "344 30% 18%",
 	"primary-ledge": "344.6 55.3% 57.1%",
 	"action-hover": "0 0% 18%" /* rgba(255,255,255,0.08) on #1C1B1B */,
-	divider: "0 0% 26%",
-	"card-muted-foreground": "215 20.2% 65.1%",
+	divider: "0 0% 26%" /* rgba(255,255,255,0.12) on paper #292828 */,
 	"card-gradient": "344 30% 22%",
 
 	"secondary-main": "222.2 37.4% 19.4%",
