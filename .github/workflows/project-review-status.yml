@@ -2,13 +2,17 @@
 #
 # Keeps each PR's card on the ZotMeet project board in the right column:
 #
-#   opened (draft / no reviewers), converted to draft  -> In progress
-#   ready for review, review requested / re-requested  -> Ready for Review
-#   review submitted (changes requested, comment, approve) -> In review
+#   draft (opened as draft, converted to draft)          -> In progress
+#   not draft, no reviewer requested (incl. last one removed) -> Ready for Review
+#   not draft, a reviewer is requested                    -> In review
+#   review submitted: changes requested                   -> Ready for Review
+#   review submitted: approved                            -> In review
+#   review submitted: comment only                        -> no change
 #   merged -> Done  (left to the project's built-in "Pull request merged" workflow)
 #
-# "Ready for Review" = waiting on the reviewer.
-# "In review"        = reviewer responded; back with the author.
+# "Ready for Review" = ready, waiting for a reviewer to be assigned (or to be
+#                      re-requested after the author addresses changes).
+# "In review"        = a reviewer is assigned / has approved.
 #
 # Setup:
 #   1. Fill in ORG and PROJECT_NUMBER (the number in the project URL).
@@ -30,7 +34,7 @@ name: Sync PR status to project board
 
 on:
   pull_request:
-    types: [opened, reopened, converted_to_draft, ready_for_review, review_requested]
+    types: [opened, reopened, converted_to_draft, ready_for_review, review_requested, review_request_removed]
   pull_request_review:
     types: [submitted]
 
@@ -65,23 +69,27 @@ jobs:
             // 1. Decide the target column.
             let target = null;
             if (context.eventName === 'pull_request') {
-              if (action === 'converted_to_draft') {
-                target = env.COL_IN_PROGRESS;
-              } else if (action === 'ready_for_review' || action === 'review_requested') {
-                target = pr.draft ? env.COL_IN_PROGRESS : env.COL_READY;
-              } else { // opened / reopened
-                const waiting = !pr.draft &&
-                  ((pr.requested_reviewers?.length ?? 0) + (pr.requested_teams?.length ?? 0)) > 0;
-                target = waiting ? env.COL_READY : env.COL_IN_PROGRESS;
-              }
+              // The payload's PR reflects state *after* the event, so one rule
+              // covers every action: e.g. removing one of two reviewers keeps it
+              // In review; removing the last one sends it back to Ready for Review.
+              const pending =
+                (pr.requested_reviewers?.length ?? 0) + (pr.requested_teams?.length ?? 0);
+              if (pr.draft) target = env.COL_IN_PROGRESS;
+              else if (pending > 0) target = env.COL_IN_REVIEW;
+              else target = env.COL_READY;
             } else {
-              // Ignore the author replying inside review threads.
               const review = context.payload.review;
+              // Ignore the author replying inside review threads.
               if (review.user.login === pr.user.login) {
                 core.info('Review by the PR author; no change.');
                 return;
               }
-              target = env.COL_IN_REVIEW;
+              if (review.state === 'changes_requested') target = env.COL_READY;
+              else if (review.state === 'approved') target = env.COL_IN_REVIEW;
+              else {
+                core.info(`Review state "${review.state}"; no change.`);
+                return;
+              }
             }
 
             // 2. Look up the project, its Status field and the target option.
