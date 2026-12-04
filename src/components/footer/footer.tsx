@@ -132,23 +132,25 @@ function FeedbackButton() {
 
 /** Icon + wordmark, pulled into the footer's bottom-left corner. */
 function Logo({ large }: { large?: boolean }) {
+	const height = large ? 150 : 60;
+	const width = Math.round((height * 968) / 235);
+
 	return (
-		<div className="-mb-4 -ml-6 flex items-end gap-4 md:-ml-12">
+		<div className="-mb-4 -ml-6 md:-ml-12">
 			<Image
-				src="/icon.svg"
-				alt=""
-				width={large ? 150 : 60}
-				height={large ? 150 : 60}
-				className="brightness-0 invert dark:filter-none"
+				src="/footer/light-footer-logo.svg"
+				alt="ZotMeet"
+				width={width}
+				height={height}
+				className="dark:hidden"
 			/>
-			<span
-				className={cn(
-					"font-[575] leading-none dark:text-primary",
-					large ? "text-[7rem]" : "text-[3rem]",
-				)}
-			>
-				ZotMeet
-			</span>
+			<Image
+				src="/footer/dark-footer-logo.svg"
+				alt=""
+				width={width}
+				height={height}
+				className="hidden dark:block"
+			/>
 		</div>
 	);
 }
