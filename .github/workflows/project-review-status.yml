@@ -1,0 +1,190 @@
+# .github/workflows/project-review-status.yml
+#
+# Keeps each PR's card on the ZotMeet project board in the right column.
+# The column is recomputed from the PR's *current* state on every run, and
+# runs for the same PR are serialized (see `concurrency`), so events arriving
+# out of order can't leave a card in the wrong place:
+#
+#   draft                                              -> In progress
+#   a reviewer is requested                            -> In review
+#   no reviewer requested, latest verdict is approved  -> In review
+#   no reviewer requested, latest verdict is changes   -> Ready for Review
+#   no reviewer requested, no verdict yet              -> Ready for Review
+#   merged -> Done  (left to the project's built-in "Pull request merged" workflow)
+#
+# Comment-only reviews and reviews by the PR author never count as a verdict.
+#
+# "Ready for Review" = ready, waiting for a reviewer to be assigned (or to be
+#                      re-requested after the author addresses changes).
+# "In review"        = a reviewer is assigned / has approved.
+#
+# SECURITY: this job holds PROJECT_TOKEN, so it must never run code from a PR.
+#   - pull_request_target and workflow_run always run this file as it is on
+#     main, not the PR's copy, and nothing here checks out PR code.
+#   - Reviews have no *_target event, so pr-review-relay.yml (no secrets, no
+#     permissions) fires on reviews and this workflow reacts to it finishing.
+#     Nothing from the relay is trusted: only the commit SHA GitHub reports
+#     for the run is used, to find the PR, whose state is then read from the API.
+#   - PROJECT_TOKEN lives in the `project-board` environment, limited to main,
+#     so a workflow pushed on another branch can't read it either.
+#
+# Setup:
+#   1. Fill in ORG and PROJECT_NUMBER (the number in the project URL).
+#   2. The default GITHUB_TOKEN can't edit org-level projects, so this uses a
+#      ZotMeet lead's classic PAT (scopes: `public_repo` + `project`, set to
+#      expire), saved as PROJECT_TOKEN in Settings > Environments >
+#      project-board (Deployment branches: main only).
+#      ON LEAD HANDOVER: the new lead (any repo admin) replaces that secret
+#      with their own PAT.
+#      Better long-term: have an icssc org owner create an org-owned GitHub App
+#      (Organization > Projects: Read & write) and swap this for
+#      actions/create-github-app-token, so it isn't tied to one person.
+#   3. In the project's built-in Workflows, turn OFF "Item added to project"
+#      and make sure "Auto-add to project" only matches issues, so they don't
+#      fight this Action.
+#
+# Changes to this file only take effect once merged to main.
+
+name: Sync PR status to project board
+
+on:
+  pull_request_target:
+    types: [opened, reopened, converted_to_draft, ready_for_review, review_requested, review_request_removed]
+  workflow_run:
+    workflows: [PR review relay]
+    types: [completed]
+
+# The GITHUB_TOKEN isn't used; all API calls go through PROJECT_TOKEN.
+permissions: {}
+
+# One run per PR at a time. Each run reads the PR's state and then writes, so
+# two overlapping runs could let the one that read *older* state write last.
+# The workflow_run payload has no PR number, but both triggers carry the PR's
+# head SHA, so that's the per-PR key. A queued run replaced by a newer one is
+# fine: the newer one reads fresher state. (Events on either side of a push
+# get different keys; the next event for that PR corrects any leftover.)
+concurrency:
+  group: project-board-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+env:
+  ORG: icssc              # project owner
+  PROJECT_NUMBER: "29"    # ZotMeet Kanban Board
+  STATUS_FIELD: Status
+  COL_IN_PROGRESS: In progress
+  COL_READY: Ready for Review
+  COL_IN_REVIEW: In review
+
+jobs:
+  sync:
+    # Dependabot-triggered runs don't get Actions secrets.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment: project-board
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const env = process.env;
+            const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+
+            // 1. Which PR(s)? From pull_request_target the payload names it.
+            //    From workflow_run, match open PRs on the head SHA GitHub
+            //    recorded for the relay run (forks included).
+            let numbers;
+            if (context.eventName === 'pull_request_target') {
+              numbers = [context.payload.pull_request.number];
+            } else {
+              const run = context.payload.workflow_run;
+              const open = await github.paginate(github.rest.pulls.list,
+                { owner, repo, state: 'open', per_page: 100 });
+              numbers = open.filter(p => p.head.sha === run.head_sha).map(p => p.number);
+              if (!numbers.length) {
+                core.info(`No open PR at ${run.head_sha}; nothing to do.`);
+                return;
+              }
+            }
+
+            // 2. Look up the project, its Status field and options.
+            const { organization } = await github.graphql(`
+              query($org: String!, $num: Int!, $field: String!) {
+                organization(login: $org) {
+                  projectV2(number: $num) {
+                    id
+                    field(name: $field) {
+                      ... on ProjectV2SingleSelectField { id options { id name } }
+                    }
+                  }
+                }
+              }`, { org: env.ORG, num: Number(env.PROJECT_NUMBER), field: env.STATUS_FIELD });
+            const project = organization.projectV2;
+
+            for (const number of numbers) {
+              // 3. Read the PR's current state and pick the column.
+              const { repository: { pullRequest: pr } } = await github.graphql(`
+                query($owner: String!, $repo: String!, $n: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $n) {
+                      id isDraft state
+                      author { login }
+                      reviewRequests(first: 1) { totalCount }
+                      latestOpinionatedReviews(first: 50) {
+                        nodes { author { login } state submittedAt }
+                      }
+                    }
+                  }
+                }`, { owner, repo, n: number });
+
+              if (pr.state !== 'OPEN') {
+                core.info(`PR #${number} is ${pr.state}; leaving it alone.`);
+                continue;
+              }
+
+              const author = pr.author?.login;
+              const verdicts = pr.latestOpinionatedReviews.nodes
+                .filter(r => r.author?.login !== author &&
+                             (r.state === 'APPROVED' || r.state === 'CHANGES_REQUESTED'))
+                .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''));
+              const latest = verdicts.at(-1)?.state;
+
+              let target;
+              if (pr.isDraft) target = env.COL_IN_PROGRESS;
+              else if (pr.reviewRequests.totalCount > 0) target = env.COL_IN_REVIEW;
+              else if (latest === 'APPROVED') target = env.COL_IN_REVIEW;
+              else target = env.COL_READY;
+
+              const option = project.field.options.find(o => o.name === target);
+              if (!option) {
+                core.setFailed(`No "${target}" option in the ${env.STATUS_FIELD} field.`);
+                return;
+              }
+
+              // 4. Add the PR to the project (returns the existing card if it's already there).
+              const { addProjectV2ItemById } = await github.graphql(`
+                mutation($p: ID!, $c: ID!) {
+                  addProjectV2ItemById(input: { projectId: $p, contentId: $c }) { item { id } }
+                }`, { p: project.id, c: pr.id });
+
+              // 4b. If the card was archived, bring it back.
+              const itemId = addProjectV2ItemById.item.id;
+              const { node } = await github.graphql(`
+                query($i: ID!) { node(id: $i) { ... on ProjectV2Item { isArchived } } }`, { i: itemId });
+              if (node?.isArchived) {
+                await github.graphql(`
+                  mutation($p: ID!, $i: ID!) {
+                    unarchiveProjectV2Item(input: { projectId: $p, itemId: $i }) { item { id } }
+                  }`, { p: project.id, i: itemId });
+              }
+
+              // 5. Set its column.
+              await github.graphql(`
+                mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) {
+                  updateProjectV2ItemFieldValue(input: {
+                    projectId: $p, itemId: $i, fieldId: $f,
+                    value: { singleSelectOptionId: $o }
+                  }) { projectV2Item { id } }
+                }`, { p: project.id, i: itemId, f: project.field.id, o: option.id });
+
+              core.info(`PR #${number} (${context.eventName}) -> ${target}`);
+            }
