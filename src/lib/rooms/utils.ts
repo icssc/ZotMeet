@@ -1,8 +1,111 @@
-import { format } from "date-fns";
+import { addDays, format, isSameDay, isValid, startOfDay } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
+import { matchBuilding } from "@/lib/types/studyrooms";
 
 /** UCI's zone: the study-rooms API takes and returns campus wall-clock times. */
 export const CAMPUS_TIME_ZONE = "America/Los_Angeles";
+
+/** Anteater API rejects room queries more than this many days past today. */
+export const MAX_DAYS_AHEAD = 7;
+
+/** First campus day the rooms API can be queried for, as a local-midnight Date.
+ * Equivalent to today's date on campus.
+ */
+export function getFirstBookableDate(from: Date = new Date()): Date {
+	return startOfDay(toZonedTime(from, CAMPUS_TIME_ZONE));
+}
+
+/** Last campus day the rooms API can be queried for, as a local-midnight Date. */
+export function getLastBookableDate(from: Date = new Date()): Date {
+	return addDays(getFirstBookableDate(from), MAX_DAYS_AHEAD);
+}
+
+/** Why `date` falls outside the API's booking window, or null if it's bookable. */
+export function getBookableDateError(
+	date: Date,
+	now: Date = new Date(),
+): string | null {
+	if (date < getFirstBookableDate(now)) return "Date cannot be in the past.";
+	if (date > getLastBookableDate(now))
+		return `Date cannot be more than ${MAX_DAYS_AHEAD} days in advance.`;
+	return null;
+}
+
+/** Error shown when the fallback search finds no rooms on any day it tried. */
+export function getNoRoomsError(firstDay: Date, lastDay: Date): string {
+	if (isSameDay(firstDay, lastDay))
+		return `No rooms matching your filters available on ${format(firstDay, "MMM d")}.`;
+	return `No rooms matching your filters available from ${format(firstDay, "MMM d")} to ${format(lastDay, "MMM d")}.`;
+}
+
+export type RoomSearchForm = {
+	date: Date | null;
+	startTime: Date | null;
+	endTime: Date | null;
+	location: string | null;
+	capacityMin: string;
+	capacityMax: string;
+};
+
+export type RoomSearchValidation =
+	| { ok: false; error: string }
+	| {
+			ok: true;
+			date: Date;
+			startTime: Date;
+			endTime: Date;
+			/** Canonical building name, or null when no location was entered. */
+			location: string | null;
+	  };
+
+/** Checks the study-room search form before it's submitted. */
+export function validateRoomSearch(
+	form: RoomSearchForm,
+	now: Date = new Date(),
+): RoomSearchValidation {
+	const { date, startTime, endTime, location, capacityMin, capacityMax } = form;
+
+	if (
+		!date ||
+		!startTime ||
+		!endTime ||
+		!isValid(date) ||
+		!isValid(startTime) ||
+		!isValid(endTime)
+	) {
+		return { ok: false, error: "Please select a date and time range." };
+	}
+
+	const dateError = getBookableDateError(date, now);
+	if (dateError) return { ok: false, error: dateError };
+
+	if (endTime <= startTime) {
+		return { ok: false, error: "End time must be after start time." };
+	}
+
+	if (capacityMin && capacityMax && Number(capacityMin) > Number(capacityMax)) {
+		return {
+			ok: false,
+			error: "Min capacity cannot be greater than max capacity.",
+		};
+	}
+
+	let resolvedLocation: string | null = null;
+	if (location?.trim()) {
+		resolvedLocation = matchBuilding(location);
+		if (!resolvedLocation) {
+			return { ok: false, error: `No matching location for "${location}".` };
+		}
+	}
+
+	return {
+		ok: true,
+		date,
+		startTime,
+		endTime,
+		location: resolvedLocation,
+	};
+}
 
 export const formatISOToLocalTime = (isoString: string): string => {
 	return new Date(isoString)

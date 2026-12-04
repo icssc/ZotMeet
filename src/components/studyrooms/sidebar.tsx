@@ -8,22 +8,24 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { TimePicker } from "@mui/x-date-pickers/TimePicker";
-import { format, isValid } from "date-fns";
+import { eachDayOfInterval, format, isValid } from "date-fns";
 import { useCallback, useEffect, useState } from "react";
 import { RoomsHeatmapLegend } from "@/components/studyrooms/legend";
+import LimitedDatePicker from "@/components/studyrooms/limited-date-picker";
 import { fetchStudyRooms } from "@/lib/rooms/get-rooms";
-import { toLocalStr } from "@/lib/rooms/utils";
+import {
+	getLastBookableDate,
+	getNoRoomsError,
+	toLocalStr,
+	validateRoomSearch,
+} from "@/lib/rooms/utils";
 import {
 	BUILDINGS,
 	CAPACITY_RANGES,
 	formatLocation,
-	matchBuilding,
 	type StudyRooms,
 } from "@/lib/types/studyrooms";
-
-const MAX_FALLBACK_DAYS = 7;
 
 const CAPACITY_PRESETS = CAPACITY_RANGES.map((r) =>
 	"max" in r
@@ -124,9 +126,12 @@ export function Sidebar({
 			};
 			updateFormState?: boolean;
 		}) => {
-			for (let offset = 0; offset < MAX_FALLBACK_DAYS; offset++) {
-				const tryDate = new Date(baseDate);
-				tryDate.setDate(tryDate.getDate() + offset);
+			const lastAllowedDate = getLastBookableDate();
+			const searchDays =
+				baseDate > lastAllowedDate
+					? []
+					: eachDayOfInterval({ start: baseDate, end: lastAllowedDate });
+			for (const [offset, tryDate] of searchDays.entries()) {
 				const isFallback = offset > 0;
 				const start = isFallback ? fallbackStart : slotStart;
 				const end = isFallback ? fallbackEnd : slotEnd;
@@ -180,7 +185,7 @@ export function Sidebar({
 			setCommittedDate(null);
 			setCommittedStart(null);
 			setCommittedEnd(null);
-			setError(`No rooms available in the next ${MAX_FALLBACK_DAYS} days.`);
+			setError(getNoRoomsError(baseDate, lastAllowedDate));
 			return false;
 		},
 		// State setters are stable; listed for react-hooks/exhaustive-deps.
@@ -198,59 +203,30 @@ export function Sidebar({
 		setError(null);
 		setFallbackNotice(null);
 
-		if (
-			!date ||
-			!startTime ||
-			!endTime ||
-			!isValid(date) ||
-			!isValid(startTime) ||
-			!isValid(endTime)
-		) {
-			setError("Please select a date and time range.");
+		const result = validateRoomSearch({
+			date,
+			startTime,
+			endTime,
+			location,
+			capacityMin,
+			capacityMax,
+		});
+		if (!result.ok) {
+			setError(result.error);
 			return;
 		}
+		setLocation(result.location);
 
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
-		if (date < today) {
-			setError("Date cannot be in the past.");
-			return;
-		}
-
-		if (endTime <= startTime) {
-			setError("End time must be after start time.");
-			return;
-		}
-
-		if (
-			capacityMin &&
-			capacityMax &&
-			Number(capacityMin) > Number(capacityMax)
-		) {
-			setError("Min capacity cannot be greater than max capacity.");
-			return;
-		}
-
-		let resolvedLocation: string | null = null;
-		if (location?.trim()) {
-			resolvedLocation = matchBuilding(location);
-			if (!resolvedLocation) {
-				setError(`No matching location for "${location}".`);
-				return;
-			}
-		}
-		setLocation(resolvedLocation);
-
-		const baseDate = new Date(date);
+		const baseDate = new Date(result.date);
 		baseDate.setHours(0, 0, 0, 0);
 		setIsLoading(true);
 		try {
 			const foundRooms = await searchWithFallback({
 				baseDate,
-				startTime,
-				endTime,
+				startTime: result.startTime,
+				endTime: result.endTime,
 				filters: {
-					location: resolvedLocation,
+					location: result.location,
 					capacityMin,
 					capacityMax,
 					isTechEnhanced,
@@ -277,6 +253,7 @@ export function Sidebar({
 			updateFormState: true,
 		});
 	}, [searchWithFallback, defaultDate, defaultStart, defaultEnd]);
+
 	return (
 		<Stack
 			direction="column"
@@ -306,13 +283,7 @@ export function Sidebar({
 						p: 2,
 					}}
 				>
-					<DatePicker
-						label="Date"
-						value={date}
-						onChange={setDate}
-						slotProps={{ textField: { fullWidth: true } }}
-					/>
-
+					<LimitedDatePicker date={date} onChange={setDate} />
 					<Stack direction="row" spacing={2}>
 						<TimePicker
 							label="Start Time"
