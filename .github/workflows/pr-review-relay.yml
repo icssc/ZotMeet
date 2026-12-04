@@ -1,14 +1,16 @@
 # .github/workflows/pr-review-relay.yml
 #
-# Signal-only: fires when a PR review is submitted or dismissed so that
-# project-review-status.yml (which holds PROJECT_TOKEN) can react via
-# workflow_run. There's no pull_request_review_target event, and this run uses
-# the PR's own copy of this file, so it gets no secrets and no permissions,
-# and the privileged workflow trusts nothing it produces.
+# Signal-only: fires on PR and review events so that project-review-status.yml
+# (which holds PROJECT_TOKEN) can react via workflow_run. This run uses the
+# PR's own copy of this file, so it gets no secrets and no permissions, and the
+# privileged workflow trusts nothing it produces. (pull_request_target would
+# skip this hop, but GitHub blocks it on public repos by default.)
 
 name: PR review relay
 
 on:
+  pull_request:
+    types: [opened, reopened, converted_to_draft, ready_for_review, review_requested, review_request_removed]
   pull_request_review:
     types: [submitted, dismissed]
 
@@ -18,4 +20,4 @@ jobs:
   relay:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Review submitted or dismissed; project-review-status.yml will resync this PR."
+      - run: echo "${{ github.event_name }} (${{ github.event.action }}); project-review-status.yml will resync this PR."
