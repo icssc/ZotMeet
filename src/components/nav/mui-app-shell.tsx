@@ -27,8 +27,8 @@ function routeSkipsEncapsulationPanel(pathname: string) {
 
 function footerClasses(pathname: string) {
 	return pathname === "/"
-		? { footer: "mt-40", aboveFooter: "min-h-screen" }
-		: { footer: "hidden lg:block lg:mt-40", aboveFooter: "lg:min-h-screen" };
+		? { footer: "mt-80", aboveFooter: "min-h-screen" }
+		: { footer: "hidden lg:block lg:mt-80", aboveFooter: "lg:min-h-screen" };
 }
 
 const GUTTER_SIZE = 16;
