@@ -42,8 +42,6 @@ export async function buildGoogleCalendarLink(meeting: {
 
 	// all blocks are now on the same date
 	const scheduledDate = blocks[0].scheduledDate;
-	// "Days of the week" meetings store a 2023 ANCHOR_DATE as a stand-in for
-	// the weekday, not a real date — resolve it to this week's occurrence.
 	const date = isAnchorDateString(scheduledDate.toISOString().split("T")[0])
 		? getCurrentWeekDateForAnchor(scheduledDate)
 		: scheduledDate;
