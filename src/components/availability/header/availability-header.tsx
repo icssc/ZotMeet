@@ -5,6 +5,7 @@ import {
 	CalendarMonth,
 	ChevronLeft,
 	ExitToApp,
+	Link as LinkIcon,
 	LocationOn,
 	Settings,
 } from "@mui/icons-material";
@@ -70,11 +71,12 @@ export function AvailabilityHeader({
 		convertTimeFromUTC(meetingData.toTime, displayTimezone, referenceDate),
 	);
 
-	const copyTitleButton = (
+	const copyLinkButton = (
 		<CopyToClipboardButton
-			content={meetingData.title}
-			successMessage="Meeting name copied to clipboard"
-			errorMessage="Failed to copy meeting name"
+			content={() => `${window.location.origin}/availability/${meetingData.id}`}
+			icon={<LinkIcon fontSize="small" />}
+			successMessage="Meeting link copied to clipboard"
+			errorMessage="Failed to copy meeting link"
 		/>
 	);
 
@@ -85,7 +87,7 @@ export function AvailabilityHeader({
 					Meetings
 				</Button>
 				<div className="ml-auto flex items-center">
-					{copyTitleButton}
+					{copyLinkButton}
 					{(isOwner || isMember) && (
 						<IconButton
 							size="small"
@@ -105,7 +107,7 @@ export function AvailabilityHeader({
 						<h1 className="line-clamp-1 min-w-0 self-start truncate font-medium text-xl md:text-3xl">
 							{meetingData.title}
 						</h1>
-						<div className="ml-6 hidden sm:block">{copyTitleButton}</div>
+						<div className="ml-6 hidden sm:block">{copyLinkButton}</div>
 					</div>
 					<div className="flex flex-wrap items-start gap-4">
 						<div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
