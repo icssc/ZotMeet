@@ -1,6 +1,11 @@
 import "server-only";
 
+import type { MeetingType } from "@zotmeet/shared";
 import { mergeContiguousTimeBlocks } from "@/lib/meetings/utils";
+import {
+	getCurrentWeekDateForAnchor,
+	isAnchorDateString,
+} from "@/lib/types/chrono";
 import { getScheduledTimeBlocks } from "@/server/data/meeting/queries";
 
 function combineDateAndTime(date: Date, time: string): string {
@@ -28,6 +33,7 @@ export async function buildGoogleCalendarLink(meeting: {
 	description: string | null;
 	location: string | null;
 	timezone: string;
+	meetingType: MeetingType;
 }): Promise<string | null> {
 	const blocks = await getScheduledTimeBlocks(meeting.id);
 	if (!blocks.length) return null;
@@ -37,7 +43,19 @@ export async function buildGoogleCalendarLink(meeting: {
 	if (!mergedInterval) return null;
 
 	// all blocks are now on the same date
-	const date = blocks[0].scheduledDate;
+	const scheduledDate = blocks[0].scheduledDate;
+	const scheduledDateString = [
+		String(scheduledDate.getFullYear()),
+		String(scheduledDate.getMonth() + 1).padStart(2, "0"),
+		String(scheduledDate.getDate()).padStart(2, "0"),
+	].join("-");
+	const date =
+		meeting.meetingType === "days" && isAnchorDateString(scheduledDateString)
+			? getCurrentWeekDateForAnchor(
+					new Date(`${scheduledDateString}T00:00:00Z`),
+					meeting.timezone,
+				)
+			: scheduledDate;
 
 	const start = combineDateAndTime(date, mergedInterval.from);
 	const end = combineDateAndTime(date, mergedInterval.to);
