@@ -306,27 +306,6 @@ export function Availability({
 		resetSelection,
 	]);
 
-	const personalSidebarProps = useMemo(
-		() => ({
-			meetingId: meetingData.id,
-			userTimezone,
-			importGridIsoSet,
-			canImport: Boolean(user?.memberId),
-			onImportSlots: handleImportSlotsFromMeeting,
-			onClearAvailability: handleClearAvailability,
-			googleCalendars,
-		}),
-		[
-			meetingData.id,
-			userTimezone,
-			importGridIsoSet,
-			user?.memberId,
-			handleImportSlotsFromMeeting,
-			handleClearAvailability,
-			googleCalendars,
-		],
-	);
-
 	const handleOpenInviteDialog = useCallback(
 		() => setIsInviteDialogOpen(true),
 		[],
@@ -354,6 +333,37 @@ export function Availability({
 		userTimezone,
 		isMeetingDeletionPending,
 	});
+
+	const handlePersonalSaveClick = useCallback(() => {
+		handlePersonalSave().catch((error) => {
+			console.error("Save failed", error);
+		});
+	}, [handlePersonalSave]);
+
+	const personalSidebarProps = useMemo(
+		() => ({
+			meetingId: meetingData.id,
+			userTimezone,
+			importGridIsoSet,
+			canImport: Boolean(user?.memberId),
+			onImportSlots: handleImportSlotsFromMeeting,
+			onClearAvailability: handleClearAvailability,
+			googleCalendars,
+			onCancel: handlePersonalCancel,
+			onSave: handlePersonalSaveClick,
+		}),
+		[
+			meetingData.id,
+			userTimezone,
+			importGridIsoSet,
+			user?.memberId,
+			handleImportSlotsFromMeeting,
+			handleClearAvailability,
+			googleCalendars,
+			handlePersonalCancel,
+			handlePersonalSaveClick,
+		],
+	);
 
 	const runScheduleSaveForMobile = useCallback(
 		() => handleScheduleSave({ skipExitToGroup: true }),
