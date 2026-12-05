@@ -1,0 +1,213 @@
+# .github/workflows/project-review-status.yml
+#
+# Keeps each PR's card on the ZotMeet project board in the right column.
+# The column is recomputed from the PR's *current* state on every run, and
+# runs for the same PR are serialized (see `concurrency`), so events arriving
+# out of order can't leave a card in the wrong place:
+#
+#   draft                                              -> In progress
+#   a reviewer is requested                            -> In review
+#   no reviewer requested, latest verdict is approved  -> In review
+#   no reviewer requested, latest verdict is changes   -> Ready for Review
+#   no reviewer requested, no verdict yet              -> Ready for Review
+#   merged -> Done  (left to the project's built-in "Pull request merged" workflow)
+#
+# Comment-only reviews and reviews by the PR author never count as a verdict.
+#
+# Triggers:
+#   - workflow_run (PR review relay): resyncs that one PR within ~1 min.
+#   - schedule, every 15 min: resyncs every open PR. Safety net for events
+#     the relay misses, e.g. a PR whose merge ref predates a relay change, so
+#     its old relay copy doesn't listen for that event. Also means a card
+#     dragged by hand is put back within 15 min.
+#   - workflow_dispatch: same full resync, from the Actions tab.
+#   Cards already in the right column aren't written, so sweeps are quiet.
+#
+# "Ready for Review" = ready, waiting for a reviewer to be assigned (or to be
+#                      re-requested after the author addresses changes).
+# "In review"        = a reviewer is assigned / has approved.
+#
+# SECURITY: this job holds PROJECT_TOKEN, so it must never run code from a PR.
+#   - workflow_run always runs this file as it is on main, not the PR's copy,
+#     and nothing here checks out PR code.
+#   - PR and review events fire pr-review-relay.yml (no secrets, no
+#     permissions), and this workflow reacts to it finishing. We don't use
+#     pull_request_target: GitHub blocks it on public repos unless an org
+#     admin opts in, and the relay gives the same guarantee without that.
+#     Nothing from the relay is trusted: only the commit SHA GitHub reports
+#     for the run is used, to find the PR, whose state is then read from the API.
+#   - PROJECT_TOKEN lives in the `project-board` environment, limited to main,
+#     so a workflow pushed on another branch can't read it either.
+#
+# Setup:
+#   1. Fill in ORG and PROJECT_NUMBER at the top of the script (the number in
+#      the project URL).
+#   2. The default GITHUB_TOKEN can't edit org-level projects, so this uses a
+#      ZotMeet lead's classic PAT (scopes: `public_repo` + `project`, set to
+#      expire), saved as PROJECT_TOKEN in Settings > Environments >
+#      project-board (Deployment branches: main only).
+#      ON LEAD HANDOVER: the new lead (any repo admin) replaces that secret
+#      with their own PAT.
+#      Better long-term: have an icssc org owner create an org-owned GitHub App
+#      (Organization > Projects: Read & write) and swap this for
+#      actions/create-github-app-token, so it isn't tied to one person.
+#   3. In the project's built-in Workflows, turn OFF "Item added to project"
+#      and make sure "Auto-add to project" only matches issues, so they don't
+#      fight this Action.
+#
+# Changes to this file only take effect once merged to main.
+
+name: Sync PR status to project board
+
+on:
+  workflow_run:
+    workflows: [PR review relay]
+    types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+# The GITHUB_TOKEN isn't used; all API calls go through PROJECT_TOKEN.
+permissions: {}
+
+# One run per PR at a time. Each run reads the PR's state and then writes, so
+# two overlapping runs could let the one that read *older* state write last.
+# The workflow_run payload has no PR number, but it carries the PR's head SHA,
+# so that's the per-PR key. A queued run replaced by a newer one is
+# fine: the newer one reads fresher state. (Events on either side of a push
+# get different keys; the next event for that PR corrects any leftover.)
+# Full sweeps share one key; a sweep overlapping a per-PR run is corrected by
+# the next sweep at worst.
+concurrency:
+  group: project-board-${{ github.event.workflow_run.head_sha || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Dependabot-triggered runs don't get Actions secrets.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment: project-board
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const ORG = 'icssc';           // project owner
+            const PROJECT_NUMBER = 29;     // ZotMeet Kanban Board
+            const STATUS_FIELD = 'Status';
+            const COL = { draft: 'In progress', ready: 'Ready for Review', review: 'In review' };
+            const { owner, repo } = context.repo;
+
+            // Which Status column a PR belongs in. See the table at the top of this file.
+            function column(pr) {
+              if (pr.isDraft) return COL.draft;
+              const latest = pr.latestOpinionatedReviews.nodes
+                .filter(r => r.author?.login !== pr.author?.login &&
+                             (r.state === 'APPROVED' || r.state === 'CHANGES_REQUESTED'))
+                .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''))
+                .at(-1)?.state;
+              return pr.reviewRequests.totalCount > 0 || latest === 'APPROVED' ? COL.review : COL.ready;
+            }
+
+            // 1. Which PR(s)? Sweeps (schedule / manual) take every open PR.
+            //    Relay runs match open PRs on the head SHA GitHub recorded for
+            //    the run (forks included). The relay's own outputs and payload
+            //    are never trusted.
+            const run = context.payload.workflow_run;
+            const trigger = run ? run.event : context.eventName;
+            const open = await github.paginate(github.rest.pulls.list,
+              { owner, repo, state: 'open', per_page: 100 });
+            const numbers = (run ? open.filter(p => p.head.sha === run.head_sha) : open)
+              .map(p => p.number);
+            if (!numbers.length) {
+              core.info(run ? `No open PR at ${run.head_sha}; nothing to do.` : 'No open PRs.');
+              return;
+            }
+
+            // 2. Look up the project and its Status field, and resolve every
+            //    column name to its option id up front, so a misconfigured
+            //    board fails before any card is touched.
+            const { organization: { projectV2: project } } = await github.graphql(`
+              query($org: String!, $num: Int!, $field: String!) {
+                organization(login: $org) {
+                  projectV2(number: $num) {
+                    id
+                    field(name: $field) {
+                      ... on ProjectV2SingleSelectField { id options { id name } }
+                    }
+                  }
+                }
+              }`, { org: ORG, num: PROJECT_NUMBER, field: STATUS_FIELD });
+
+            const optionId = Object.fromEntries(project.field.options.map(o => [o.name, o.id]));
+            const missing = Object.values(COL).filter(name => !optionId[name]);
+            if (missing.length) {
+              core.setFailed(`Missing ${STATUS_FIELD} option(s): ${missing.join(', ')}`);
+              return;
+            }
+
+            for (const number of numbers) {
+              // 3. Read the PR's current state and pick the column.
+              const { repository: { pullRequest: pr } } = await github.graphql(`
+                query($owner: String!, $repo: String!, $n: Int!, $field: String!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $n) {
+                      id isDraft state
+                      author { login }
+                      reviewRequests(first: 1) { totalCount }
+                      latestOpinionatedReviews(first: 50) {
+                        nodes { author { login } state submittedAt }
+                      }
+                      projectItems(first: 20, includeArchived: true) {
+                        nodes {
+                          isArchived project { id }
+                          status: fieldValueByName(name: $field) {
+                            ... on ProjectV2ItemFieldSingleSelectValue { name }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }`, { owner, repo, n: number, field: STATUS_FIELD });
+
+              if (pr.state !== 'OPEN') {
+                core.info(`PR #${number} is ${pr.state}; leaving it alone.`);
+                continue;
+              }
+              const target = column(pr);
+
+              // Already right? Skip the writes, so sweeps don't spam the
+              // board's history with no-op status changes.
+              const card = pr.projectItems.nodes.find(i => i.project.id === project.id);
+              if (card && !card.isArchived && card.status?.name === target) {
+                core.info(`PR #${number} (${trigger}) already in ${target}.`);
+                continue;
+              }
+
+              // 4. Add the PR to the project (returns the existing card if it's
+              //    already there), and bring the card back if it was archived.
+              const { addProjectV2ItemById: { item } } = await github.graphql(`
+                mutation($p: ID!, $c: ID!) {
+                  addProjectV2ItemById(input: { projectId: $p, contentId: $c }) {
+                    item { id isArchived }
+                  }
+                }`, { p: project.id, c: pr.id });
+              if (item.isArchived) {
+                await github.graphql(`
+                  mutation($p: ID!, $i: ID!) {
+                    unarchiveProjectV2Item(input: { projectId: $p, itemId: $i }) { item { id } }
+                  }`, { p: project.id, i: item.id });
+              }
+
+              // 5. Set its column.
+              await github.graphql(`
+                mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) {
+                  updateProjectV2ItemFieldValue(input: {
+                    projectId: $p, itemId: $i, fieldId: $f,
+                    value: { singleSelectOptionId: $o }
+                  }) { projectV2Item { id } }
+                }`, { p: project.id, i: item.id, f: project.field.id, o: optionId[target] });
+
+              core.info(`PR #${number} (${trigger}) -> ${target}`);
+            }

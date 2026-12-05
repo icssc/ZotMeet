@@ -41,7 +41,7 @@ export function MuiAppShell({
 	const theme = useTheme();
 	const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 	const pathname = usePathname();
-	const showBottomNav = !routeHidesBottomNav(pathname);
+	const hasBottomNav = isMobile && !routeHidesBottomNav(pathname);
 	const skipEncapsulationPanel = routeSkipsEncapsulationPanel(pathname);
 	const footer = footerClasses(pathname);
 
@@ -70,6 +70,7 @@ export function MuiAppShell({
 					display: "flex",
 					flexDirection: "column",
 					minHeight: "100vh",
+					paddingBottom: hasBottomNav ? 7 : 0,
 				}}
 			>
 				<Box
@@ -77,14 +78,14 @@ export function MuiAppShell({
 					sx={{
 						flex: 1,
 						overflow: "auto",
-						paddingBottom: showBottomNav ? 7 : "40px",
+						paddingBottom: hasBottomNav ? 0 : 5,
 					}}
 				>
 					{children}
 				</Box>
 
 				<Footer className={footer.footer} />
-				{showBottomNav && <MuiBottomNav user={user} />}
+				{hasBottomNav && <MuiBottomNav user={user} />}
 			</Box>
 		);
 	}
@@ -97,6 +98,7 @@ export function MuiAppShell({
 				display: "flex",
 				flexDirection: "column",
 				minHeight: "100vh",
+				paddingBottom: hasBottomNav ? 7 : 0,
 			}}
 		>
 			<MuiTopNav user={user} notifications={notifications} />
