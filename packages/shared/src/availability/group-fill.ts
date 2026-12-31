@@ -62,10 +62,13 @@ export function calculateBlockFill({
 		const selectedIfNeeded = selectedMembers.filter((memberId) =>
 			ifNeededBlock.includes(memberId),
 		).length;
-		// TODO(human) G2: with Best Times on, only the selected members' peak
-		// slots should be filled.
-		// Hint: the `showBestTimes` branch below does this for the whole group.
-		// Return EMPTY_FILL early when this slot isn't a peak (or nobody is free).
+		const selectedFree = selectedAvailable + selectedIfNeeded;
+		if (
+			showBestTimes &&
+			(selectedFree === 0 || selectedFree !== maxAvailability)
+		) {
+			return EMPTY_FILL;
+		}
 		return proportionalFill(
 			selectedAvailable,
 			selectedIfNeeded,
@@ -101,11 +104,8 @@ function countMembers(
 	ids: readonly string[],
 	memberIds: readonly string[],
 ): number {
-	// TODO(human) G1: count only the ids that are in `memberIds`.
-	// Hint: `filter` + `includes`, like `selectedAvailable` above. Keep
-	// returning `ids.length` when `memberIds` is empty (no chips selected).
-	void memberIds;
-	return ids.length;
+	if (memberIds.length === 0) return ids.length;
+	return ids.filter((id) => memberIds.includes(id)).length;
 }
 
 /**
