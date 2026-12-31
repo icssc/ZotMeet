@@ -101,12 +101,14 @@ export function Availability({
 	// Import-preview overlay (cleared on meeting/tz change and on view-switch
 	// away from personal). Lives in the store so the sidebar and cells can
 	// read it uniformly.
-	const { setImportPreview, resetSelection } = useAvailabilityStore(
-		useShallow((state) => ({
-			setImportPreview: state.setImportPreview,
-			resetSelection: state.resetSelection,
-		})),
-	);
+	const { setImportPreview, resetSelection, setSelectedMember } =
+		useAvailabilityStore(
+			useShallow((state) => ({
+				setImportPreview: state.setImportPreview,
+				resetSelection: state.resetSelection,
+				setSelectedMember: state.setSelectedMember,
+			})),
+		);
 
 	const { setAvailabilityView, setIsMobileDrawerOpen } = useAvailabilityStore(
 		useShallow((state) => ({
@@ -158,6 +160,11 @@ export function Availability({
 	useEffect(() => {
 		setImportPreview(null);
 	}, [meetingData.id, userTimezone, setImportPreview]);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: trigger on meeting change
+	useEffect(() => {
+		setSelectedMember([]);
+	}, [meetingData.id, setSelectedMember]);
 
 	const {
 		availabilityDates,

@@ -129,9 +129,19 @@ export function GroupAvailability({
 	const maxAvailability = useMemo(
 		() =>
 			showBestTimes && numMembers > 0
-				? computeMaxAvailability(availabilityDates, ifNeededDates)
+				? computeMaxAvailability(
+						availabilityDates,
+						ifNeededDates,
+						selectedMembers,
+					)
 				: 0,
-		[showBestTimes, numMembers, availabilityDates, ifNeededDates],
+		[
+			showBestTimes,
+			numMembers,
+			availabilityDates,
+			ifNeededDates,
+			selectedMembers,
+		],
 	);
 
 	const timestampsByCell = useMemo(

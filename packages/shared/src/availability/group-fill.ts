@@ -35,11 +35,17 @@ export interface BlockFillInput {
 	selectedMembers: readonly string[];
 	numMembers: number;
 	showBestTimes: boolean;
-	/** From `computeMaxAvailability`; only read when `showBestTimes`. */
+	/**
+	 * From `computeMaxAvailability`, given the same `selectedMembers`; only read
+	 * when `showBestTimes`.
+	 */
 	maxAvailability: number;
 }
 
-/** Priority: a member filter, then a hovered member, then best-times, then everyone. */
+/**
+ * Priority: a member filter, then a hovered member, then everyone. Best-times
+ * narrows the filter to its own peak slots, and everyone to the group's.
+ */
 export function calculateBlockFill({
 	block,
 	ifNeededBlock,
@@ -56,6 +62,10 @@ export function calculateBlockFill({
 		const selectedIfNeeded = selectedMembers.filter((memberId) =>
 			ifNeededBlock.includes(memberId),
 		).length;
+		// TODO(human) G2: with Best Times on, only the selected members' peak
+		// slots should be filled.
+		// Hint: the `showBestTimes` branch below does this for the whole group.
+		// Return EMPTY_FILL early when this slot isn't a peak (or nobody is free).
 		return proportionalFill(
 			selectedAvailable,
 			selectedIfNeeded,
@@ -86,10 +96,26 @@ export function calculateBlockFill({
 	return EMPTY_FILL;
 }
 
-/** The largest available + if-needed head count in any slot; the "best times" bar. */
+/** How many of `ids` count: only those in `memberIds`, or all when it is empty. */
+function countMembers(
+	ids: readonly string[],
+	memberIds: readonly string[],
+): number {
+	// TODO(human) G1: count only the ids that are in `memberIds`.
+	// Hint: `filter` + `includes`, like `selectedAvailable` above. Keep
+	// returning `ids.length` when `memberIds` is empty (no chips selected).
+	void memberIds;
+	return ids.length;
+}
+
+/**
+ * The largest available + if-needed head count in any slot; the "best times"
+ * bar. Counts only `memberIds` when given any, else everyone.
+ */
 export function computeMaxAvailability(
 	availabilityDates: readonly ZotDate[],
 	ifNeededDates: readonly ZotDate[],
+	memberIds: readonly string[] = [],
 ): number {
 	let max = 0;
 	for (let i = 0; i < availabilityDates.length; i++) {
@@ -100,8 +126,11 @@ export function computeMaxAvailability(
 			...Object.keys(ifNeededDay?.groupAvailability ?? {}),
 		]);
 		for (const ts of timestamps) {
-			const a = availDay?.groupAvailability[ts]?.length ?? 0;
-			const n = ifNeededDay?.groupAvailability[ts]?.length ?? 0;
+			const a = countMembers(availDay?.groupAvailability[ts] ?? [], memberIds);
+			const n = countMembers(
+				ifNeededDay?.groupAvailability[ts] ?? [],
+				memberIds,
+			);
 			max = Math.max(max, a + n);
 		}
 	}
