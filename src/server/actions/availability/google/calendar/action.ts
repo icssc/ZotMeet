@@ -1,6 +1,7 @@
 "use server";
 
 import { buildGoogleCalendarLink } from "@data/meeting/google-calendar-link";
+import type { MeetingType } from "@zotmeet/shared";
 import { google as googleClient } from "googleapis";
 import { validateGoogleAccessToken } from "@/lib/auth/google";
 import type { GoogleCalendarEvent } from "@/lib/types/availability";
@@ -78,12 +79,14 @@ export async function getGoogleCalendarPrefilledLink({
 	meetingDescription,
 	meetingLocation,
 	timezone,
+	meetingType,
 }: {
 	meetingId: string;
 	meetingTitle: string;
 	meetingDescription: string | null;
 	meetingLocation: string | null;
 	timezone: string;
+	meetingType: MeetingType;
 }) {
 	const link = await buildGoogleCalendarLink({
 		id: meetingId,
@@ -91,6 +94,7 @@ export async function getGoogleCalendarPrefilledLink({
 		description: meetingDescription,
 		location: meetingLocation,
 		timezone,
+		meetingType,
 	});
 	return { success: link !== null, link };
 }

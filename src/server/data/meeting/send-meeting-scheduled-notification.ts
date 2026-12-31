@@ -21,7 +21,13 @@ export async function sendMeetingScheduledNotification({
 }: {
 	meeting: Pick<
 		SelectMeeting,
-		"id" | "title" | "description" | "location" | "timezone" | "hostId"
+		| "id"
+		| "title"
+		| "description"
+		| "location"
+		| "timezone"
+		| "hostId"
+		| "meetingType"
 	>;
 	host: { id: string; displayName: string | null };
 	message?: string;

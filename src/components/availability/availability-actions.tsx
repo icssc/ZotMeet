@@ -112,6 +112,7 @@ export function AvailabilityActions({
 												meetingDescription: meetingData.description,
 												meetingLocation: meetingData.location,
 												timezone: meetingData.timezone,
+												meetingType: meetingData.meetingType,
 											});
 
 										if (!success || !link) {

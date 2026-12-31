@@ -1,3 +1,5 @@
+import { toZonedTime } from "date-fns-tz";
+
 /**
  * Calendar and clock vocabulary shared by the web app and the Expo app.
  *
@@ -71,9 +73,12 @@ export function isAnchorDateMeeting(dates: string[]): boolean {
 	return isAnchorDateString(firstDateStr);
 }
 
-export function getCurrentWeekDateForAnchor(anchorDate: Date): Date {
+export function getCurrentWeekDateForAnchor(
+	anchorDate: Date,
+	timezone?: string,
+): Date {
 	const dayOfWeek = anchorDate.getUTCDay(); // Sun is 0 and Sat is 6
-	const now = new Date();
+	const now = timezone ? toZonedTime(new Date(), timezone) : new Date();
 	const currentDayOfWeek = now.getDay();
 
 	const diff = dayOfWeek - currentDayOfWeek;
