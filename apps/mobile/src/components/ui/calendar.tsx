@@ -105,7 +105,7 @@ export function Calendar({
 }: {
 	month: Date;
 	onMonthChange: (next: Date) => void;
-	mode?: "multiple" | "single";
+	mode?: "single";
 	/** `YYYY-MM-DD` keys of the currently selected days. */
 	selectedKeys: string[];
 	/**
